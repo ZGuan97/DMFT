@@ -230,16 +230,14 @@ namespace DMFT
     if(params.flag_double_counting == 2 && !input_entries.count("nf"))
       fail("nf", "required when double_counting is nominal; specify the nominal occupation explicitly");
     // 后端和求解器限制沿用原实现，不增加新的物理参数范围约束。
+    const bool data_only = params.max_charge_step == 1 || params.calculation_type == 1;
     #ifndef __FHIaims
-      if(params.flag_DFT_solver == 1) fail("dft_solver", "FHI-aims support is not compiled in");
+      if(params.flag_DFT_solver == 1 && !data_only)
+        fail("dft_solver", "FHI-aims support is not compiled in");
     #endif
     #ifndef __ABACUS
-      #ifdef DMFT_MINIMAL_BUILD
-        if(params.flag_DFT_solver == 2 && params.max_charge_step > 1)
-          fail("dft_solver", "ABACUS data-only mode requires max_charge_step 1");
-      #else
-        if(params.flag_DFT_solver == 2) fail("dft_solver", "ABACUS support is not compiled in");
-      #endif
+      if(params.flag_DFT_solver == 2 && !data_only)
+        fail("dft_solver", "ABACUS support is not compiled in");
     #endif
     if(params.flag_impurity_solver == 1 || params.flag_impurity_solver == 2)
       fail("impurity_solver", "ALPS solvers are unsupported now");

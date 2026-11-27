@@ -60,7 +60,7 @@ This is optional. It's required if you want to do DFT+DMFT calcualtions with FHI
 
 ### Minimal macOS build
 
-The minimal build requires only Apple Clang, Open MPI (`mpicxx` on `PATH`), and the Eigen copy in `thirdparty/eigen-3.4.0`. It does not require MKL, Fortran, GSL, external DFT libraries, or third-party impurity solvers.
+The minimal build requires only Apple Clang, Open MPI (`mpicxx` on `PATH`), and the Eigen copy in `thirdparty/eigen-3.4.0`. It does not require MKL, Fortran, GSL, external DFT libraries, or externally linked impurity solvers.
 
 From the repository root, run:
 
@@ -74,7 +74,35 @@ The executable is written to `build/minimal/DFTDMFT`. Incremental builds are sup
 make -f build/Makefile.minimal clean
 ```
 
-PACS, iQIST, Rutgers CTHYB, and ComCTQMC remain available as C++ interfaces, but selecting them in the minimal build raises an explicit error. FHI-aims is not enabled. ABACUS is accepted only as a data source for existing `outputs_to_DMFT` files with `max_charge_step 1`; ABACUS charge self-consistency remains disabled. This build is intended for compilation and interface validation rather than a complete DFT+DMFT run.
+PACS, iQIST, and Rutgers CTHYB remain available as C++ interfaces, but selecting them in the minimal build raises an explicit error. ComCTQMC is supported through independent serial executables. FHI-aims and ABACUS are accepted as data sources for existing `outputs_to_DMFT` files when `max_charge_step 1` or `calculation spectra`; DFT charge self-consistency remains disabled.
+
+#### Serial ComCTQMC on macOS
+
+Build the bundled CPU-serial ComCTQMC and EVALSIM executables with Apple Clang and Accelerate:
+
+```bash
+bash build/install_comctqmc_macos.sh
+```
+
+The executables are written to `build/minimal/comctqmc/CTQMC` and `build/minimal/comctqmc/EVALSIM`. Configure DMFT to use the macOS launcher:
+
+```text
+calculation         scf
+dft_solver          abacus
+max_charge_step     1
+max_dmft_step       2
+
+impurity_solver     comctqmc
+comctqmc_nproc      1
+comctqmc_exe        /absolute/path/to/build/minimal/comctqmc/CTQMC
+comctqmc_evalsim    /absolute/path/to/build/minimal/comctqmc/EVALSIM
+comctqmc_launcher   /absolute/path/to/build/comctqmc-launch-macos
+
+warmup              10000
+mc_step             100000
+```
+
+The launcher requires `comctqmc_nproc 1`, runs CTQMC before EVALSIM, and writes `ctqmc.log` and `evalsim.log` in each impurity directory. ComCTQMC MPI parallelism, GPU support, and non-diagonal hybridization are not implemented in this macOS path.
 
 ### Building DFT+DMFT codes
 i) Go to the directory `build/` under the root directory of the DFT+DMFT code

@@ -83,7 +83,7 @@ namespace DMFT
         }//ik
 
         MPI_Allreduce(tmp.data(), this->impurity_level[ineq][is].data(), m_tot*m_tot,
-                      MPI_DOUBLE_COMPLEX, MPI_SUM, MPI_COMM_WORLD);
+                      MPI_C_DOUBLE_COMPLEX, MPI_SUM, MPI_COMM_WORLD);
  
         for(int m=0; m<m_tot; m++)
           this->impurity_level[ineq][is](m, m) -= dc_term[m*m_tot+m];
@@ -237,7 +237,7 @@ namespace DMFT
           Matrix tmp = this->Green_fun_omega[ineq][is][iomega];
 
           MPI_Allreduce( tmp.data(), this->Green_fun_omega[ineq][is][iomega].data(),
-                        m_tot*m_tot, MPI_DOUBLE_COMPLEX, MPI_SUM, MPI_COMM_WORLD );                      
+                        m_tot*m_tot, MPI_C_DOUBLE_COMPLEX, MPI_SUM, MPI_COMM_WORLD );
         }
       }
 
@@ -1175,7 +1175,7 @@ namespace DMFT
           std::vector<std::complex<double>> tmp = local_gf[ineq][is][iomega];
 
           MPI_Allreduce( tmp.data(), &local_gf[ineq][is][iomega][0], m_tot*m_tot,
-                         MPI_DOUBLE_COMPLEX, MPI_SUM, MPI_COMM_WORLD );
+                         MPI_C_DOUBLE_COMPLEX, MPI_SUM, MPI_COMM_WORLD );
         }
       }
 

@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+
+nproc=$1
+ctqmc=$2
+evalsim=$3
+
+if [[ "$nproc" != 1 ]]; then
+    echo "macOS serial ComCTQMC requires nproc=1" >&2
+    exit 1
+fi
+
+export VECLIB_MAXIMUM_THREADS=1
+
+"$ctqmc" params > ctqmc.log 2>&1
+"$evalsim" params > evalsim.log 2>&1
