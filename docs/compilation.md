@@ -74,7 +74,7 @@ The executable is written to `build/minimal/DFTDMFT`. Incremental builds are sup
 make -f build/Makefile.minimal clean
 ```
 
-PACS, iQIST, Rutgers CTHYB, and ComCTQMC remain available as C++ interfaces, but selecting them in the minimal build raises an explicit error. FHI-aims and ABACUS backends are not enabled, and this build is intended for compilation and interface validation rather than a complete DFT+DMFT run.
+PACS, iQIST, Rutgers CTHYB, and ComCTQMC remain available as C++ interfaces, but selecting them in the minimal build raises an explicit error. FHI-aims is not enabled. ABACUS is accepted only as a data source for existing `outputs_to_DMFT` files with `max_charge_step 1`; ABACUS charge self-consistency remains disabled. This build is intended for compilation and interface validation rather than a complete DFT+DMFT run.
 
 ### Building DFT+DMFT codes
 i) Go to the directory `build/` under the root directory of the DFT+DMFT code

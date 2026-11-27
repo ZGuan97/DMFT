@@ -234,7 +234,12 @@ namespace DMFT
       if(params.flag_DFT_solver == 1) fail("dft_solver", "FHI-aims support is not compiled in");
     #endif
     #ifndef __ABACUS
-      if(params.flag_DFT_solver == 2) fail("dft_solver", "ABACUS support is not compiled in");
+      #ifdef DMFT_MINIMAL_BUILD
+        if(params.flag_DFT_solver == 2 && params.max_charge_step > 1)
+          fail("dft_solver", "ABACUS data-only mode requires max_charge_step 1");
+      #else
+        if(params.flag_DFT_solver == 2) fail("dft_solver", "ABACUS support is not compiled in");
+      #endif
     #endif
     if(params.flag_impurity_solver == 1 || params.flag_impurity_solver == 2)
       fail("impurity_solver", "ALPS solvers are unsupported now");
