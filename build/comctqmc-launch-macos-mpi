@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+
+nproc=$1
+ctqmc=$2
+evalsim=$3
+
+if [[ ! "$nproc" =~ ^[1-9][0-9]*$ ]]; then
+    echo "ComCTQMC MPI requires a positive process count" >&2
+    exit 1
+fi
+
+for name in $(compgen -e); do
+    case "$name" in
+        PMI_*|PMIX_*|OMPI_*|HYDRA_*|MPI_LOCAL*|SLURM_*|I_MPI_PIN*) unset "$name" ;;
+    esac
+done
+
+export VECLIB_MAXIMUM_THREADS=1
+export OMP_NUM_THREADS=1
+
+mpirun --oversubscribe --bind-to none -np "$nproc" "$ctqmc" params > ctqmc.log 2>&1
+"$evalsim" params > evalsim.log 2>&1
