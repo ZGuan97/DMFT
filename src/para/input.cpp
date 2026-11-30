@@ -562,15 +562,15 @@ namespace DMFT
     GLV::ofs_running << "local_symmetry  " << local_symmetry_tmp << std::endl;
 
     //projector
+    bool projector_given = false;
     try {
       std::vector<std::string> str_val;
       this->read_parameter("projector", str_val);
 
       const std::string projector_name = this->strtolower(str_val[0]);
-      if(std::strcmp("default", projector_name.c_str())==0 ||
-         std::strcmp("nao", projector_name.c_str())==0)
+      if(projector_name == "default" || projector_name == "nao")
         this->flag_projector = 1;
-      else if(std::strcmp("cwf", projector_name.c_str())==0)
+      else if(projector_name == "cwf")
         this->flag_projector = 2;
       else
       {
@@ -579,7 +579,7 @@ namespace DMFT
                   << std::endl;
         std::exit(EXIT_FAILURE);
       }
-
+      projector_given = true;
     }
     catch (const std::string messg) {
       std::cerr << messg << std::endl;
@@ -588,8 +588,47 @@ namespace DMFT
     catch(const bool not_given){
       this->flag_projector = 1;
     }
+
+    bool projection_weight_given = false;
+    bool projection_weight_cwf = false;
+    try {
+      std::vector<std::string> str_val;
+      this->read_parameter("projection_weight", str_val);
+      const std::string weight_name = this->strtolower(str_val[0]);
+      if(weight_name == "none")
+        projection_weight_cwf = false;
+      else if(weight_name == "cwf")
+        projection_weight_cwf = true;
+      else
+      {
+        std::cerr << "Unsupported projection_weight '" << str_val[0]
+                  << "'; expected none or cwf" << std::endl;
+        std::exit(EXIT_FAILURE);
+      }
+      projection_weight_given = true;
+    }
+    catch (const std::string messg) {
+      std::cerr << messg << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+    catch(const bool not_given){
+      projection_weight_cwf = this->flag_projector == 2;
+    }
+
+    if(projector_given && projection_weight_given &&
+       ((this->flag_projector == 2) != projection_weight_cwf))
+    {
+      std::cerr << "Conflicting projector and projection_weight settings" << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+
+    this->flag_projection_weight = projection_weight_cwf;
+    if(this->flag_projection_weight) this->flag_projector = 2;
+
     if(this->flag_projector ==1) GLV::ofs_running << "projector  default" << std::endl;
     else if(this->flag_projector ==2) GLV::ofs_running << "projector  cwf" << std::endl;
+    GLV::ofs_running << "projection_weight  "
+                     << (this->flag_projection_weight ? "cwf" : "none") << std::endl;
 
     try {
       std::vector<std::string> str_val;
@@ -903,6 +942,7 @@ namespace DMFT
           std::strcmp("hyf_dc_shift_d", key_str_lower.c_str())==0 ||
           std::strcmp("hyf_dc_shift_p", key_str_lower.c_str())==0 ||
           std::strcmp("projector", key_str_lower.c_str())==0 ||
+          std::strcmp("projection_weight", key_str_lower.c_str())==0 ||
           std::strcmp("projection_min_weight", key_str_lower.c_str())==0 ||
           std::strcmp("cwf_ep0", key_str_lower.c_str())==0 ||
           std::strcmp("cwf_ep1", key_str_lower.c_str())==0 ||
@@ -994,6 +1034,7 @@ namespace DMFT
     else if (std::strcmp("cwf_ep1", word.c_str()) == 0) return &cwf_ep1;
     else if (std::strcmp("cwf_t", word.c_str()) == 0) return &cwf_t;
     else if (std::strcmp("projector", word.c_str()) == 0) return &flag_projector;
+    else if (std::strcmp("projection_weight", word.c_str()) == 0) return &flag_projection_weight;
     else if (std::strcmp("projection_min_weight", word.c_str()) == 0) return &projection_min_weight;
     else if (std::strcmp("nf", word.c_str()) == 0) return &nf;
     else

@@ -1,6 +1,14 @@
 #pragma once
 
+#include "../matrix_types.h"
+
 #include <complex>
+
+namespace DFT_plus_DMFT
+{
+  Matrix hermitian_inverse_sqrt(const Matrix& S);
+  Matrix lowdin_orthogonalize(const Matrix& A);
+}
 
 void polynomial_regression(
       std::complex<double>* fw, 

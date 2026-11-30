@@ -19,7 +19,7 @@ namespace DFT_plus_DMFT
     ~projector(){};
 
     void evaluate_projector(
-        const int projector_type,
+        const bool use_energy_weight,
         const int DFT_solver,
         DFT_output::KS_bands& band,
         DFT_plus_DMFT::Hilbert_space& space,

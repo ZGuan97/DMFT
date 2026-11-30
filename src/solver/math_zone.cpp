@@ -1,10 +1,42 @@
 #include "math_zone.h"
 #include <Eigen/Core>
+#include <Eigen/Eigenvalues>
 #include <Eigen/LU>
 
 #include <cmath>
 #include <iostream>
 #include <cstdlib>   //Use exit function
+#include <stdexcept>
+
+namespace DFT_plus_DMFT
+{
+  Matrix hermitian_inverse_sqrt(const Matrix& S)
+  {
+    if(S.rows() == 0 || S.rows() != S.cols())
+      throw std::invalid_argument("Hermitian inverse square root requires a nonempty square matrix");
+
+    Eigen::SelfAdjointEigenSolver<Matrix> solver;
+    solver.compute(S.selfadjointView<Eigen::Upper>());
+    if(solver.info() != Eigen::Success)
+      throw std::runtime_error("Hermitian eigensolver failed");
+
+    const auto& eigenvalues = solver.eigenvalues();
+    for(int i=0; i<eigenvalues.size(); i++)
+      if(!std::isfinite(eigenvalues[i]) || !(eigenvalues[i] > 0.0) ||
+         std::fabs(eigenvalues[i]) < 1.0e-12)
+        throw std::domain_error("matrix is not positive definite");
+
+    return solver.operatorInverseSqrt();
+  }
+
+  Matrix lowdin_orthogonalize(const Matrix& A)
+  {
+    if(A.rows() == 0 || A.cols() == 0)
+      throw std::invalid_argument("Lowdin orthogonalization requires a nonempty matrix");
+
+    return A * hermitian_inverse_sqrt(A.adjoint()*A);
+  }
+}
 
 void polynomial_regression(std::complex<double>* fw, double* freq, 
                     const int nomega, double& C1, double& C2, double& C3)

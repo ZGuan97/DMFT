@@ -118,7 +118,7 @@ namespace DFT_plus_DMFT
       //       this->pars.in, this->space);
 
       this->proj.evaluate_projector(
-            *(int*)pars.in.parameter("projector"),
+            *(bool*)pars.in.parameter("projection_weight"),
             *(int*)pars.in.parameter("DFT_solver"),
             pars.bands, this->space, this->pars.atom,
             *(double*)pars.in.parameter("cwf_ep0"),
@@ -433,7 +433,7 @@ namespace DFT_plus_DMFT
     //       this->pars.in, this->space);
 
     this->proj.evaluate_projector(
-          *(int*)pars.in.parameter("projector"),
+          *(bool*)pars.in.parameter("projection_weight"),
           *(int*)pars.in.parameter("DFT_solver"),
           pars.bands, this->space, this->pars.atom,
           *(double*)pars.in.parameter("cwf_ep0"),
@@ -569,7 +569,7 @@ namespace DFT_plus_DMFT
     //         this->pars.in, this->space);
 
     this->proj.evaluate_projector(
-          *(int*)pars.in.parameter("projector"),
+          *(bool*)pars.in.parameter("projection_weight"),
           *(int*)pars.in.parameter("DFT_solver"),
           pars.bands, this->space, this->pars.atom,
           *(double*)pars.in.parameter("cwf_ep0"),

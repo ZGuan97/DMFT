@@ -73,6 +73,7 @@ namespace DMFT
     double beta;                 //1/(k_b*T); unit:1/Hartree
 
     int flag_projector;             //The flag of projector  nao:1; cwf:2; default:1
+    bool flag_projection_weight;    //Use CWF energy weights; default:false
     double cwf_ep0;                 //epsilon_0 in the closest wannier function; default: -5.0
     double cwf_ep1;                 //epsilon_1 in the closest wannier function; default: 5.0
     double cwf_t;                   //kB*T in the closest wannier function; default: 0.01
