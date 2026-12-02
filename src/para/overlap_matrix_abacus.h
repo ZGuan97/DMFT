@@ -1,6 +1,5 @@
 #pragma once
 
-#include "correlated_atoms.h"
 #include "../matrix_types.h"
 
 #include <vector>
@@ -20,9 +19,10 @@ namespace DFT_output
 
       public:
       void read(const std::string dir);
-      void evaluate_ovlp_k(const int ik, atoms_info& atom);
+      void evaluate_ovlp_k(const int ik, const std::vector<int>& basis_indices);
 
       //Interface
+      int basis_n() const {return this->nbasis;}
       DFT_plus_DMFT::Matrix& ovlp_mat(){return this->ovlp_matrix_k;}
       DFT_plus_DMFT::Matrix& local_ovlp(){return this->ovlp_localorb_k;}
 
@@ -41,10 +41,10 @@ namespace DFT_output
       std::vector<std::vector<int>> col_indices;   //col_indices[ncells][N]
       std::vector<std::vector<int>> row_indptr;    //row_indptr[ncells][nbasis+1]
 
-      // nbasis x n_DMFT_orb
+      // nbasis x n_proj
       DFT_plus_DMFT::Matrix ovlp_matrix_k;
 
-      // n_DMFT_orb x n_DMFT_orb
+      // n_proj x n_proj
       DFT_plus_DMFT::Matrix ovlp_localorb_k;
 
       // nbasis x nbasis

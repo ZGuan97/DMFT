@@ -1,4 +1,5 @@
 #include "overlap_matrix_aims.h"
+#include "basis_index_validation.h"
 #include "../debug.h"
 #include "../global_variables.h"
 
@@ -8,6 +9,7 @@
 #include <iomanip>   //use setw and setprecison function
 #include <sstream>
 #include <cmath>
+#include <stdexcept>
 
 namespace DFT_output
 {
@@ -192,13 +194,18 @@ namespace DFT_output
       return true;	  	
     }
   
-    void overlap_matrix::evaluate_ovlp_k(const int ik, atoms_info& at_info)
+    void overlap_matrix::evaluate_ovlp_k(
+        const int ik,
+        const std::vector<int>& indices)
     {
       debug::codestamp("overlap_matrix::evaluate_ovlp_k");
 
-      const int norb=at_info.norb();
-      const std::complex<double> zero(0.0,0.0);
+      if(ik < 0 || ik >= this->n_k_points)
+        throw std::invalid_argument("FHI-aims overlap k point is out of range");
 
+      validate_basis_indices(indices, this->n_basis, "FHI-aims");
+
+      const int norb = static_cast<int>(indices.size());
       this->ovlp_matrix_k.resize(this->n_basis, norb);
       this->ovlp_matrix_work.setZero(this->n_basis, this->n_basis);
       this->ovlp_localorb_k.resize(norb, norb);
@@ -235,7 +242,7 @@ namespace DFT_output
 
       for(int iorb=0; iorb<norb; iorb++)
       {
-        const int ibasis_col = at_info.iorb2ibasis(iorb);
+        const int ibasis_col = indices[iorb];
         
         for(int ibasis_row=0; ibasis_row<this->n_basis; ibasis_row++)
         {
@@ -249,7 +256,8 @@ namespace DFT_output
         for(int iorb2=0; iorb2<norb; iorb2++)
         {
           this->ovlp_localorb_k(iorb1, iorb2) =
-            this->ovlp_matrix_work(at_info.iorb2ibasis(iorb1), at_info.iorb2ibasis(iorb2));
+            this->ovlp_matrix_work(indices[iorb1],
+                                   indices[iorb2]);
         }//iorb2
       }//iorb1
 

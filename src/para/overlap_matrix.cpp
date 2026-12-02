@@ -25,21 +25,37 @@ namespace DFT_output
   }
 
 
-  void overlap_matrix::evaluate_ovlp_k(const int ik, atoms_info& at_info)
+  void overlap_matrix::evaluate_ovlp_k(
+      const int ik,
+      const std::vector<int>& basis_indices)
   {
     switch(this->flag_DFT_solver)
     {
       case 1: //aims
-        this->ovlp_aims.evaluate_ovlp_k(ik, at_info);
+        this->ovlp_aims.evaluate_ovlp_k(ik, basis_indices);
         break;
       case 2: //ABACUS
-        this->ovlp_abacus.evaluate_ovlp_k(ik, at_info);
+        this->ovlp_abacus.evaluate_ovlp_k(ik, basis_indices);
         break;
       default:
         std::cerr<< "Not supported DFT_solver" << std::endl;
         std::exit(EXIT_FAILURE);
     }  
 
+  }
+
+  int overlap_matrix::basis_n() const
+  {
+    switch(this->flag_DFT_solver)
+    {
+      case 1:
+        return this->ovlp_aims.nbasis();
+      case 2:
+        return this->ovlp_abacus.basis_n();
+      default:
+        std::cerr<< "Not supported DFT_solver" << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
   }
 
   DFT_plus_DMFT::Matrix& overlap_matrix::overlap()

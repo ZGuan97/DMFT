@@ -1,4 +1,5 @@
 #include "overlap_matrix_abacus.h"
+#include "basis_index_validation.h"
 #include "../constants.h"
 #include "../debug.h"
 #include "../global_variables.h"
@@ -7,10 +8,7 @@
 #include <cstdlib>
 #include <cmath>
 #include <iostream>
-
-//tests
-#include <sstream>
-#include <iomanip>
+#include <stdexcept>
 
 namespace DFT_output
 {
@@ -127,17 +125,20 @@ namespace DFT_output
       val = atoi(line.c_str());
     }
 
-    void overlap_matrix::evaluate_ovlp_k(const int ik, atoms_info& atom)
+    void overlap_matrix::evaluate_ovlp_k(
+        const int ik,
+        const std::vector<int>& indices)
     {
       debug::codestamp("DFT_output::abacus::overlap_matrix::evaluate_ovlp_k");
 
-      const int norb = atom.norb();
-      const std::complex<double> zero(0.0,0.0);
+      if(ik < 0 || ik >= static_cast<int>(this->kvector.size()))
+        throw std::invalid_argument("ABACUS overlap k point is out of range");
 
+      validate_basis_indices(indices, this->nbasis, "ABACUS");
 
+      const int norb = static_cast<int>(indices.size());
       this->ovlp_matrix_k.setZero(this->nbasis, norb);
       this->ovlp_localorb_k.resize(norb, norb);
-
 
       for(int icell=0; icell<this->ncells; icell++)
       {
@@ -148,35 +149,18 @@ namespace DFT_output
 
         for(int iorb=0; iorb<norb; iorb++)
         {
-          int ibasis_row = atom.iorb2ibasis(iorb);
-          for(int index=this->row_indptr[icell][ibasis_row]; index<this->row_indptr[icell][ibasis_row+1]; index++)
+          const int ibasis_row = indices[iorb];
+          for(int index=this->row_indptr[icell][ibasis_row];
+              index<this->row_indptr[icell][ibasis_row+1]; index++)
             this->ovlp_matrix_k(this->col_indices[icell][index], iorb)
               += kphase*this->ovlp_csr[icell][index];
         }
-
-        // for(int ibasis_row=0; ibasis_row<this->nbasis; ibasis_row++)
-        //   for(int index=this->row_indptr[icell][ibasis_row]; index<this->row_indptr[icell][ibasis_row+1]; index++)
-        //     this->ovlp_matrix_work[ ibasis_row*this->nbasis + this->col_indices[icell][index]] 
-        //           += kphase*this->ovlp_csr[icell][index];
-
-//tests
-// std::stringstream ss;
-// ss << "overlap_matrix/Sk" << ik << ".dat";
-// std::ofstream ofs(ss.str().c_str(), std::ios::out);
-// for(int ir=0; ir<this->nbasis; ir++)
-//   for(int ic=0; ic<norb; ic++)
-//     ofs << std::setw(20) << std::fixed << std::setprecision(12) 
-//         << this->ovlp_matrix_work[ir*norb+ic].real()
-//         << std::setw(20) << std::fixed << std::setprecision(12) 
-//         << this->ovlp_matrix_work[ir*norb+ic].imag() << std::endl;
-// ofs.close();
-
       }
 
       for(int iorb1=0; iorb1<norb; iorb1++)
         for(int iorb2=0; iorb2<norb; iorb2++)
           this->ovlp_localorb_k(iorb1, iorb2) =
-            this->ovlp_matrix_k(atom.iorb2ibasis(iorb1), iorb2);
+            this->ovlp_matrix_k(indices[iorb1], iorb2);
 
       return;
     }

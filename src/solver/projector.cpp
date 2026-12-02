@@ -100,6 +100,9 @@ namespace DFT_plus_DMFT
     const double Efermi = band.Fermi_level();
     const auto& epsilon = space.eigen_val();
     const int norb = atom.norb();
+    std::vector<int> basis_indices(norb);
+    for(int iorb=0; iorb<norb; iorb++)
+      basis_indices[iorb] = atom.iorb2ibasis(iorb);
     const std::complex<double> zero(0.0,0.0), one(1.0,0.0);
     const int myid = mpi_rank();
     const int ntasks = mpi_ntasks();
@@ -420,7 +423,14 @@ namespace DFT_plus_DMFT
     {
       const int i_k_point = k_map[ik];
 
-      ovlp.evaluate_ovlp_k(i_k_point, atom);
+      try
+      {
+        ovlp.evaluate_ovlp_k(i_k_point, basis_indices);
+      }
+      catch(const std::exception& error)
+      {
+        projector_abort(error.what(), i_k_point, -1, 0);
+      }
       wfc.read_corr_subset("dft/outputs_to_DMFT/KS_eigenvector/", i_k_point, space, eigenvec);
 
       this->n_basis = wfc.basis_n();
