@@ -9,6 +9,7 @@
 #include <sstream>
 #include <cstdlib>   //Use exit function
 #include <iomanip>   //use setw and setprecison function
+#include <stdexcept>
 
 namespace DFT_output
 {
@@ -101,10 +102,7 @@ namespace DFT_output
     std::ifstream ifs(ss.str().c_str(), std::ios::in);
 
     if (!ifs)
-	  {
-	  	std::cerr << "Fail to oepn " << ss.str().c_str() << std::endl;
-      std::exit(EXIT_FAILURE);
-    }
+      throw std::runtime_error("Fail to open " + ss.str());
 
     ifs.seekg(0);      //set the position at the beginning of the file
     ifs >> this->flag_SOC;
@@ -121,10 +119,21 @@ namespace DFT_output
       ifs >> this->nbasis;
       ifs.ignore(150, '\n');
 
+      if(this->nspins <= 0 || this->nbands <= 0 || this->nbasis <= 0 ||
+         this->nspins != static_cast<int>(wbands.size()) ||
+         correction.size() != wbands.size() || index.size() != wbands.size())
+        throw std::runtime_error("invalid KS-eigenvector header dimensions");
+
       // One nbasis x selected-band matrix per spin.
       eigenvector.resize(this->nspins);
       for(ispin=0; ispin<nspins; ispin++)
+      {
+        if(wbands[ispin] <= 0 || wbands[ispin] > this->nbands ||
+           correction[ispin].size() != static_cast<std::size_t>(this->nbands) ||
+           index[ispin].size() != static_cast<std::size_t>(this->nbands))
+          throw std::runtime_error("invalid KS-window mapping dimensions");
         eigenvector[ispin].setZero(this->nbasis, wbands[ispin]);
+      }
 
       while(ifs.good())
       {
@@ -136,8 +145,18 @@ namespace DFT_output
         ifs >> real;
         ifs >> imag;
 
+        if(ispin < 0 || ispin >= this->nspins ||
+           iband < 0 || iband >= this->nbands ||
+           ibasis < 0 || ibasis >= this->nbasis)
+          throw std::runtime_error("KS-eigenvector record index is out of range");
+
         if(correction[ispin][iband])
-          eigenvector[ispin](ibasis, index[ispin][iband]) = std::complex<double>(real,imag);
+        {
+          const int wband = index[ispin][iband];
+          if(wband < 0 || wband >= wbands[ispin])
+            throw std::runtime_error("KS-window band index is out of range");
+          eigenvector[ispin](ibasis, wband) = std::complex<double>(real,imag);
+        }
 
         ifs.ignore(150, '\n'); 
 

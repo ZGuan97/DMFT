@@ -23,10 +23,7 @@ namespace DFT_output
     {
       if(icell<0 || icell>=this->n_cells_in_hamiltonian
         || ik<0 || ik>=this->n_k_points)
-      {
-        std::cerr << "Array kphase is out of range" << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+        throw std::out_of_range("kphase index is out of range");
 
       return this->k_phase[icell][ik];
     }
@@ -36,10 +33,7 @@ namespace DFT_output
       if(rc<0 || rc>=2
         || icell<0 || icell>=this->n_cells_in_hamiltonian
         || i_basis<0 || i_basis>=this->n_basis)
-      {
-        std::cerr << "Array index_hamiltonian is out of range" << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+        throw std::out_of_range("index_hamiltonian index is out of range");
 
       return this->index_hamiltonian[rc][icell][i_basis];
     }
@@ -47,10 +41,7 @@ namespace DFT_output
     int overlap_matrix::index_col_ham(int index)
     {
       if(index<0 || index>=size_colum_index_hamiltonian)
-      {
-        std::cerr << "Array colum_index_hamiltonian is out of range" << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+        throw std::out_of_range("colum_index_hamiltonian index is out of range");
 
       return this->colum_index_hamiltonian[index];
     }
@@ -58,10 +49,7 @@ namespace DFT_output
     double overlap_matrix::ovlp_mat_real(int index)
     {
       if(index<0 || index>=this->size_overlap_matrix)
-      {
-        std::cerr << "Array ovlp_matrix_real is out of range" << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+        throw std::out_of_range("ovlp_matrix_real index is out of range");
 
       return this->ovlp_matrix_real[index];
     }
@@ -81,11 +69,8 @@ namespace DFT_output
       file=dir+"/k_phase.dat";
       std::ifstream if_kphase(file.c_str(), std::ios::in);
 
-      if (!if_kphase) 
-      {
-      	std::cerr << "Fail to oepn " << file.c_str() << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+      if (!if_kphase)
+        throw std::runtime_error("Fail to open " + file);
 
       if_kphase.seekg(0); //set the position at the beginning of the file
 
@@ -117,6 +102,8 @@ namespace DFT_output
       //============================================
       file=dir+"/index_hamiltonian.dat";
       std::ifstream ifs(file.c_str(), std::ios::in);
+      if(!ifs)
+        throw std::runtime_error("Fail to open " + file);
 
       ifs.seekg(0); //set the position at the beginning of the file
       ifs >> ival;
@@ -153,6 +140,8 @@ namespace DFT_output
       //====================================================
       file=dir+"/colum_index_hamiltonian.dat";
       ifs.open(file.c_str(), std::ios::in);
+      if(!ifs)
+        throw std::runtime_error("Fail to open " + file);
 
       ifs >> this->size_colum_index_hamiltonian;
       this->colum_index_hamiltonian.resize(this->size_colum_index_hamiltonian);
@@ -175,6 +164,8 @@ namespace DFT_output
       //==================================================
       file=dir+"/overlap_matrix.dat";
       ifs.open(file.c_str(), std::ios::in);
+      if(!ifs)
+        throw std::runtime_error("Fail to open " + file);
 
       ifs >> this->size_overlap_matrix;
       this->ovlp_matrix_real.resize(this->size_overlap_matrix);

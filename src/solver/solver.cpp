@@ -124,7 +124,8 @@ namespace DFT_plus_DMFT
             *(double*)pars.in.parameter("cwf_ep0"),
             *(double*)pars.in.parameter("cwf_ep1"),
             *(double*)pars.in.parameter("cwf_t"),
-            *(double*)pars.in.parameter("projection_min_weight") );
+            *(double*)pars.in.parameter("projection_min_weight"),
+            default_projection_space(this->pars.atom) );
 
       this->imp.evaluate_local_occupation( 
             this->pars.in, this->pars.bands, 
@@ -439,7 +440,8 @@ namespace DFT_plus_DMFT
           *(double*)pars.in.parameter("cwf_ep0"),
           *(double*)pars.in.parameter("cwf_ep1"),
           *(double*)pars.in.parameter("cwf_t"),
-          *(double*)pars.in.parameter("projection_min_weight") );
+          *(double*)pars.in.parameter("projection_min_weight"),
+          default_projection_space(this->pars.atom) );
 
     this->imp.evaluate_local_occupation( 
           this->pars.in, this->pars.bands, 
@@ -575,7 +577,8 @@ namespace DFT_plus_DMFT
           *(double*)pars.in.parameter("cwf_ep0"),
           *(double*)pars.in.parameter("cwf_ep1"),
           *(double*)pars.in.parameter("cwf_t"),
-          *(double*)pars.in.parameter("projection_min_weight") );
+          *(double*)pars.in.parameter("projection_min_weight"),
+          default_projection_space(this->pars.atom) );
 
     this->imp.evaluate_local_occupation( 
           this->pars.in, this->pars.bands, 

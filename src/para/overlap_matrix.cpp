@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include <cstdlib>
+#include <stdexcept>
 
 namespace DFT_output
 {
@@ -19,8 +20,7 @@ namespace DFT_output
         this->ovlp_abacus.read(dir);
         break;
       default:
-        std::cerr<< "Not supported DFT_solver" << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw std::invalid_argument("unsupported DFT solver");
     }
   }
 
@@ -38,8 +38,7 @@ namespace DFT_output
         this->ovlp_abacus.evaluate_ovlp_k(ik, basis_indices);
         break;
       default:
-        std::cerr<< "Not supported DFT_solver" << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw std::invalid_argument("unsupported DFT solver");
     }  
 
   }
@@ -53,8 +52,7 @@ namespace DFT_output
       case 2:
         return this->ovlp_abacus.basis_n();
       default:
-        std::cerr<< "Not supported DFT_solver" << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw std::invalid_argument("unsupported DFT solver");
     }
   }
 
@@ -69,8 +67,7 @@ namespace DFT_output
         return this->ovlp_abacus.ovlp_mat();
         break;
       default:
-        std::cerr<< "Not supported DFT_solver" << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw std::invalid_argument("unsupported DFT solver");
     } 
   }
 
@@ -85,8 +82,7 @@ namespace DFT_output
         return this->ovlp_abacus.local_ovlp();
         break;
       default:
-        std::cerr<< "Not supported DFT_solver" << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw std::invalid_argument("unsupported DFT solver");
     } 
   }
 
@@ -101,8 +97,7 @@ namespace DFT_output
 
         break;
       default:
-        std::cerr<< "Not supported DFT_solver" << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw std::invalid_argument("unsupported DFT solver");
     }
   }
 

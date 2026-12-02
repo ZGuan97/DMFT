@@ -40,7 +40,11 @@ namespace DFT_plus_DMFT
     if(A.rows() == 0 || A.cols() == 0)
       throw std::invalid_argument("Lowdin orthogonalization requires a nonempty matrix");
 
-    return A * hermitian_inverse_sqrt(A.adjoint()*A);
+    const Matrix P = A * hermitian_inverse_sqrt(A.adjoint()*A);
+    const Matrix residual = P.adjoint()*P - Matrix::Identity(P.cols(), P.cols());
+    if(!residual.allFinite() || residual.cwiseAbs().maxCoeff() > 1.0e-10)
+      throw std::runtime_error("Lowdin orthogonalization produced a non-orthonormal projector");
+    return P;
   }
 
   Matrix polar_orthogonalize(const Matrix& A)
@@ -87,7 +91,11 @@ namespace DFT_plus_DMFT
       throw std::runtime_error(message.str());
     }
 
-    return svd.matrixU() * svd.matrixV().adjoint();
+    const Matrix P = svd.matrixU() * svd.matrixV().adjoint();
+    const Matrix residual = P.adjoint()*P - Matrix::Identity(P.cols(), P.cols());
+    if(!residual.allFinite() || residual.cwiseAbs().maxCoeff() > 1.0e-10)
+      throw std::runtime_error("polar orthogonalization produced a non-orthonormal projector");
+    return P;
   }
 
   Eigen::VectorXd compute_cwf_weights(

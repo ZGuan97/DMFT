@@ -24,22 +24,13 @@ namespace DFT_plus_DMFT
       const int n_basis,
       const DFT_output::atoms_info& atom);
 
+  ProjectionSpace default_projection_space(const DFT_output::atoms_info& atom);
+
   class projector
   {
     public:
     projector(): n_basis(0) {};
     ~projector(){};
-
-    void evaluate_projector(
-        const bool use_energy_weight,
-        const int DFT_solver,
-        DFT_output::KS_bands& band,
-        DFT_plus_DMFT::Hilbert_space& space,
-        DFT_output::atoms_info& atom,
-        const double CWF_ep0,
-        const double CWF_ep1,
-        const double CWF_T,
-        const double projection_min_weight = 0.9);
 
     void evaluate_projector(
         const bool use_energy_weight,

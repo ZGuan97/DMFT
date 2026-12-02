@@ -2,6 +2,7 @@
 #include "math_zone.h"
 #include "../mpi_environment.h"
 #include "../para/overlap_matrix.h"
+#include "../para/basis_index_validation.h"
 #include "../para/KS_eigenvectors.h"
 #include "../matrix_types.h"
 #include <Eigen/Dense>
@@ -25,87 +26,65 @@
 
 namespace DFT_plus_DMFT
 {
-  namespace
-  {
-    Eigen::VectorXd window_overlap_eigenvalues(const Matrix& A)
+    namespace
     {
-      const Matrix gram = A.adjoint() * A;
-      Eigen::SelfAdjointEigenSolver<Matrix> solver;
-      solver.compute(gram.selfadjointView<Eigen::Upper>(), Eigen::EigenvaluesOnly);
-      if(solver.info() != Eigen::Success)
-        throw std::runtime_error("window overlap eigensolver failed");
+        Eigen::VectorXd window_overlap_eigenvalues(const Matrix& A)
+        {
+            const Matrix gram = A.adjoint() * A;
+            Eigen::SelfAdjointEigenSolver<Matrix> solver;
+            solver.compute(gram.selfadjointView<Eigen::Upper>(), Eigen::EigenvaluesOnly);
+            if(solver.info() != Eigen::Success)
+                throw std::runtime_error("window overlap eigensolver failed");
 
-      const Eigen::VectorXd values = solver.eigenvalues();
-      for(int i=0; i<values.size(); i++)
-        if(!std::isfinite(values[i]))
-          throw std::runtime_error("non-finite window overlap eigenvalue");
-      return values;
+            const Eigen::VectorXd values = solver.eigenvalues();
+            for(int i=0; i<values.size(); i++)
+            if(!std::isfinite(values[i]))
+                throw std::runtime_error("non-finite window overlap eigenvalue");
+            return values;
+        }
     }
-  }
 
-  void validate_projection_space(
-      const ProjectionSpace& projection_space,
-      const int n_corr,
-      const int n_basis,
-      const DFT_output::atoms_info& atom)
-  {
-    if(n_corr <= 0 || n_basis <= 0 || projection_space.basis_indices.empty())
-      throw std::invalid_argument("invalid projection-space dimensions");
-    if(projection_space.correlated_columns.size() !=
-       static_cast<std::size_t>(n_corr))
-      throw std::invalid_argument("projection-space correlated-column count is inconsistent");
-
-    const int n_proj = static_cast<int>(projection_space.basis_indices.size());
-    std::vector<bool> seen_basis(n_basis, false);
-    std::vector<bool> seen_correlated(n_proj, false);
-    for(const int ibasis : projection_space.basis_indices)
+    void validate_projection_space(
+        const ProjectionSpace& projection_space,
+        const int n_corr,
+        const int n_basis,
+        const DFT_output::atoms_info& atom)
     {
-      if(ibasis < 0 || ibasis >= n_basis)
-        throw std::invalid_argument("projection-space basis index is out of range");
-      if(seen_basis[ibasis])
-        throw std::invalid_argument("projection-space basis indices contain duplicates");
-      seen_basis[ibasis] = true;
-    }
-    for(const int column : projection_space.correlated_columns)
-    {
-      if(column < 0 || column >= n_proj)
-        throw std::invalid_argument("projection-space correlated column is out of range");
-      if(seen_correlated[column])
-        throw std::invalid_argument("projection-space correlated columns contain duplicates");
-      seen_correlated[column] = true;
-    }
-    for(int iorb=0; iorb<n_corr; iorb++)
-      if(projection_space.basis_indices[projection_space.correlated_columns[iorb]] !=
-         atom.iorb2ibasis(iorb))
-        throw std::invalid_argument("correlated column does not match atoms_info");
-  }
+        if(n_corr <= 0 ||
+           projection_space.correlated_columns.size() != static_cast<std::size_t>(n_corr))
+            throw std::invalid_argument("projection-space correlated-column count is inconsistent");
 
-  void projector::evaluate_projector(
-        const bool use_energy_weight,
-        const int DFT_solver,
-        DFT_output::KS_bands& band,
-        DFT_plus_DMFT::Hilbert_space& space,
-        DFT_output::atoms_info& atom,
-        const double CWF_ep0,
-        const double CWF_ep1,
-        const double CWF_T,
-        const double projection_min_weight )
+        DFT_output::validate_basis_indices(
+            projection_space.basis_indices, n_basis, "projection-space");
+
+        const int n_proj = static_cast<int>(projection_space.basis_indices.size());
+        std::vector<bool> seen_correlated(n_proj, false);
+        for(const int column : projection_space.correlated_columns)
+        {
+            if(column < 0 || column >= n_proj)
+                throw std::invalid_argument("projection-space correlated column is out of range");
+            if(seen_correlated[column])
+                throw std::invalid_argument("projection-space correlated columns contain duplicates");
+            seen_correlated[column] = true;
+        }
+        for(int iorb=0; iorb<n_corr; iorb++)
+            if(projection_space.basis_indices[projection_space.correlated_columns[iorb]] !=
+                atom.iorb2ibasis(iorb))
+                throw std::invalid_argument("correlated column does not match atoms_info");
+    }
+
+  ProjectionSpace default_projection_space(const DFT_output::atoms_info& atom)
   {
     ProjectionSpace projection_space;
     const int n_corr = atom.norb();
-    if(n_corr > 0)
+    projection_space.basis_indices.resize(n_corr);
+    projection_space.correlated_columns.resize(n_corr);
+    for(int iorb=0; iorb<n_corr; iorb++)
     {
-      projection_space.basis_indices.reserve(n_corr);
-      projection_space.correlated_columns.reserve(n_corr);
-      for(int iorb=0; iorb<n_corr; iorb++)
-      {
-        projection_space.basis_indices.push_back(atom.iorb2ibasis(iorb));
-        projection_space.correlated_columns.push_back(iorb);
-      }
+      projection_space.basis_indices[iorb] = atom.iorb2ibasis(iorb);
+      projection_space.correlated_columns[iorb] = iorb;
     }
-    evaluate_projector(
-        use_energy_weight, DFT_solver, band, space, atom,
-        CWF_ep0, CWF_ep1, CWF_T, projection_min_weight, projection_space);
+    return projection_space;
   }
 
   void projector::evaluate_projector(
@@ -155,66 +134,30 @@ namespace DFT_plus_DMFT
       const int natom = atom.total_atoms();
       const int nkpoints = band.nk();
       const int nspin = band.nspins();
-      const int nbands = band.nband();
       const double Efermi = band.Fermi_level();
       const auto& epsilon = space.eigen_val();
       const int n_corr = atom.norb();
       const int n_proj = static_cast<int>(projection_space.basis_indices.size());
 
-      if(ntasks <= 0 || nspin <= 0 || n_corr <= 0 || n_proj <= 0 || natom <= 0 ||
-         nkpoints <= 0 || nbands <= 0 ||
-         wbands.size() != static_cast<std::size_t>(nspin))
-        throw std::runtime_error("invalid global projector dimensions");
-
-      if(norb_sub.size() != static_cast<std::size_t>(natom) ||
-         orb_index.size() != static_cast<std::size_t>(natom) ||
-         epsilon.size() != static_cast<std::size_t>(nspin))
-        throw std::runtime_error("invalid projector container dimensions");
-
-      int n_corr_count = 0;
-      for(int iatom=0; iatom<natom; iatom++)
-      {
-        const int m_tot = norb_sub[iatom];
-        if(m_tot <= 0 ||
-           orb_index[iatom].size() != static_cast<std::size_t>(m_tot))
-          throw std::runtime_error("invalid correlated-atom dimensions");
-
-        n_corr_count += m_tot;
-        for(int m=0; m<m_tot; m++)
-          if(orb_index[iatom][m] < 0 || orb_index[iatom][m] >= n_corr)
-            throw std::runtime_error("correlated-orbital index is out of range");
-      }
-
-      if(n_corr_count != n_corr)
-        throw std::runtime_error("inconsistent correlated-orbital count");
-
       for(int is=0; is<nspin; is++)
-      {
-        if(wbands[is] <= 0 || wbands[is] > nbands)
-          throw std::runtime_error("invalid correlated KS-band count");
         if(wbands[is] < n_proj)
           throw std::runtime_error("KS window must contain at least n_proj states");
-        if(epsilon[is].size() != static_cast<std::size_t>(nkpoints))
-          throw std::runtime_error("invalid KS-energy k-point dimension");
-        for(int ik=0; ik<nkpoints; ik++)
-          if(epsilon[is][ik].size() != static_cast<std::size_t>(wbands[is]))
-            throw std::runtime_error("invalid KS-energy band dimension");
-      }
-
-      if(use_energy_weight &&
-         (!std::isfinite(CWF_ep0) || !std::isfinite(CWF_ep1) ||
-          !std::isfinite(CWF_T) || !(CWF_ep0 < CWF_ep1) || !(CWF_T > 0.0)))
-        throw std::runtime_error("invalid CWF parameters");
-
-      if(!std::isfinite(projection_min_weight) ||
-         !(projection_min_weight > 0.0 && projection_min_weight <= 1.0))
-        throw std::runtime_error("invalid projection_min_weight");
 
       DFT_output::overlap_matrix ovlp(DFT_solver, "dft/outputs_to_DMFT/overlap_matrix");
       this->n_basis = ovlp.basis_n();
       if(this->n_basis <= 0)
         throw std::runtime_error("invalid overlap basis dimension");
       validate_projection_space(projection_space, n_corr, this->n_basis, atom);
+
+      std::vector<std::vector<int>> extract_columns(natom);
+      for(int iatom=0; iatom<natom; iatom++)
+      {
+        const int m_tot = norb_sub[iatom];
+        extract_columns[iatom].resize(m_tot);
+        for(int m=0; m<m_tot; m++)
+          extract_columns[iatom][m] =
+              projection_space.correlated_columns[orb_index[iatom][m]];
+      }
 
       // Distribute k points.
       std::vector<int> k_map;
@@ -261,7 +204,7 @@ namespace DFT_plus_DMFT
         active_k = k_map[ik];
         active_spin = -1;
 
-        // Read DFT data.
+        // Read overlap and KS eigenvectors.
         ovlp.evaluate_ovlp_k(active_k, projection_space.basis_indices);
         wfc.read_corr_subset("dft/outputs_to_DMFT/KS_eigenvector/", active_k, space, eigenvec);
         if(wfc.basis_n() != this->n_basis)
@@ -269,21 +212,18 @@ namespace DFT_plus_DMFT
 
         const Matrix& S_columns = ovlp.overlap();
         const Matrix& S_loc = ovlp.overlap_localorb();
-        if(eigenvec.size() != static_cast<std::size_t>(nspin) ||
-           S_columns.rows() != this->n_basis || S_columns.cols() != n_proj ||
-           S_loc.rows() != n_proj || S_loc.cols() != n_proj)
-          throw std::runtime_error("invalid projector matrix dimensions");
-
-        // Construct projector.
         const Matrix L = hermitian_inverse_sqrt(S_loc);
-        std::vector<Matrix> P_full(nspin);
+
         for(int is=0; is<nspin; is++)
         {
           active_spin = is;
           const Matrix& C = eigenvec[is];
-          if(C.rows() != this->n_basis || C.cols() != wbands[is])
-            throw std::runtime_error("invalid KS-eigenvector dimensions");
+          const Eigen::Map<const Eigen::VectorXd> energies(
+              epsilon[is][active_k].data(), wbands[is]);
+          if(!energies.allFinite())
+            throw std::runtime_error("non-finite KS energy");
 
+          // Construct projector.
           Matrix A = C.adjoint() * S_columns * L;
           const Eigen::VectorXd spectrum = window_overlap_eigenvalues(A);
           window_report << active_k << " " << is << " " << projection_min_weight;
@@ -310,52 +250,26 @@ namespace DFT_plus_DMFT
             A = weights.asDiagonal() * A;
           }
 
-          P_full[is] = use_energy_weight
+          const Matrix P_full = use_energy_weight
               ? polar_orthogonalize(A)
               : lowdin_orthogonalize(A);
-          const Matrix residual =
-              P_full[is].adjoint() * P_full[is]
-              - Matrix::Identity(P_full[is].cols(), P_full[is].cols());
-          if(!residual.allFinite() || residual.cwiseAbs().maxCoeff() > 1.0e-10)
-            throw std::runtime_error("projector is not column-orthonormal");
-        }
 
-        // Extract correlated orbitals.
-        for(int is=0; is<nspin; is++)
-        {
-          active_spin = is;
-          if(P_full[is].cols() == 0) continue;
           for(int iatom=0; iatom<natom; iatom++)
           {
+            // Extract correlated orbitals.
             Matrix& P = this->projector_mat[ik][iatom][is];
             const int m_tot = norb_sub[iatom];
             for(int m=0; m<m_tot; m++)
-            {
-              const int corr_index = orb_index[iatom][m];
-              const int proj_index = projection_space.correlated_columns[corr_index];
-              P.col(m) = P_full[is].col(proj_index);
-            }
-          }
-        }
+              P.col(m) = P_full.col(extract_columns[iatom][m]);
 
-        // Calculate local energies.
-        for(int is=0; is<nspin; is++)
-        {
-          active_spin = is;
-          if(P_full[is].cols() == 0) continue;
-          const Eigen::Map<const Eigen::VectorXd> energies(
-              epsilon[is][active_k].data(), wbands[is]);
-          for(int iatom=0; iatom<natom; iatom++)
-          {
-            const Matrix& P = this->projector_mat[ik][iatom][is];
+            // Calculate local energies.
             const Matrix H_loc = P.adjoint() * (energies.asDiagonal() * P);
-            const int m_tot = norb_sub[iatom];
             for(int m=0; m<m_tot; m++)
+            {
+              if(!std::isfinite(H_loc(m,m).real()) || !std::isfinite(H_loc(m,m).imag()))
+                throw std::runtime_error("non-finite local energy");
               this->TB_Hk[ik][iatom][is][m] = H_loc(m,m);
-
-            const Matrix residual = H_loc - H_loc.adjoint();
-            if(!residual.allFinite() || residual.cwiseAbs().maxCoeff() > 1.0e-10)
-              throw std::runtime_error("local Hamiltonian is not Hermitian");
+            }
           }
         }
       }

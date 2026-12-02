@@ -109,14 +109,14 @@ int main()
     overlap.evaluate_ovlp_k(0, indices);
     check(std::abs(columns(0, 0) - 0.3) < 1.0e-14 &&
           std::abs(local(0, 1) - 0.4) < 1.0e-14,
-          "cached ABACUS basis indices remain valid");
+          "repeated ABACUS evaluation with unchanged indices remains valid");
 
     const std::vector<int> switched{1, 3};
     overlap.evaluate_ovlp_k(0, switched);
     check(std::abs(columns(0, 0) - 0.1) < 1.0e-14 &&
           std::abs(columns(0, 1) - 0.3) < 1.0e-14 &&
           std::abs(local(0, 0) - Complex(1.5, -0.1)) < 1.0e-14,
-          "ABACUS cached basis indices update when the ordering changes");
+          "ABACUS basis indices update when the ordering changes");
 
     expect_invalid_argument(
         [&] { overlap.evaluate_ovlp_k(0, {}); },

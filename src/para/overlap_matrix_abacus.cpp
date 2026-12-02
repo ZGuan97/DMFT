@@ -33,11 +33,8 @@ namespace DFT_output
       std::string kfile = dir+"/k_vector.dat";
       std::ifstream ifk(kfile.c_str(), std::ios::in);
 
-      if (!ifk) 
-	    {
-	    	std::cerr << "Fail to oepn " << kfile.c_str() << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+      if (!ifk)
+        throw std::runtime_error("Fail to open " + kfile);
 
       ifk.seekg(0);  //set the position at the beginning of the file
 
@@ -66,11 +63,8 @@ namespace DFT_output
       std::string Srf = dir + "/SR.csr";
       std::ifstream ifSr(Srf.c_str(), std::ios::in);
 
-      if (!ifSr) 
-	    {
-	    	std::cerr << "Fail to oepn " << Srf.c_str() << std::endl;
-        std::exit(EXIT_FAILURE);
-      }
+      if (!ifSr)
+        throw std::runtime_error("Fail to open " + Srf);
 
       ifSr.getline(words, 150);
       std::string line1(words);

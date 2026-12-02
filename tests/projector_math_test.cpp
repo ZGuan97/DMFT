@@ -77,6 +77,13 @@ int main()
         [&] { lowdin_orthogonalize(rank_deficient); },
         "rank-deficient Lowdin input must fail");
 
+    const Eigen::Vector4d energies(-1.0, 0.2, 0.5, 2.0);
+    const Matrix H_loc = P.adjoint() * (energies.asDiagonal() * P);
+    check((H_loc - H_loc.adjoint()).cwiseAbs().maxCoeff() < 1.0e-12,
+          "local Hamiltonian from orthonormal projector is Hermitian");
+    check(H_loc.diagonal().imag().cwiseAbs().maxCoeff() < 1.0e-12,
+          "local energies are real");
+
     std::cout << "projector math tests passed\n";
     return 0;
 }

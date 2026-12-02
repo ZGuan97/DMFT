@@ -24,7 +24,7 @@ namespace DFT_output
     //=================
     int total_atoms(){return n_DMFT_atoms;}
     int inequ_atoms(){return n_inequivalent_atoms;}
-    int norb(){return n_DMFT_orb;}
+    int norb() const {return n_DMFT_orb;}
     int equ_atom(int iatom);
     int L(const int iatom);
     int iorb2ibasis(const int iorb) const;
