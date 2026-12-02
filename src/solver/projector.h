@@ -18,6 +18,12 @@ namespace DFT_plus_DMFT
     std::vector<int> correlated_columns;
   };
 
+  void validate_projection_space(
+      const ProjectionSpace& projection_space,
+      const int n_corr,
+      const int n_basis,
+      const DFT_output::atoms_info& atom);
+
   class projector
   {
     public:

@@ -1,4 +1,6 @@
-#include "../src/solver/projector.cpp"
+#include "../src/solver/projector.h"
+#include "../src/global_variables.h"
+#include "../src/para/input.h"
 
 #include <fstream>
 #include <iostream>

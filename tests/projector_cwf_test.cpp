@@ -1,4 +1,5 @@
-#include "../src/solver/projector.cpp"
+#include "../src/solver/math_zone.h"
+#include "../src/constants.h"
 
 #include <Eigen/Dense>
 

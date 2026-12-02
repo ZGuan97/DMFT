@@ -2,12 +2,21 @@
 
 #include "../matrix_types.h"
 
+#include <Eigen/Dense>
 #include <complex>
+#include <vector>
 
 namespace DFT_plus_DMFT
 {
   Matrix hermitian_inverse_sqrt(const Matrix& S);
   Matrix lowdin_orthogonalize(const Matrix& A);
+  Matrix polar_orthogonalize(const Matrix& A);
+  Eigen::VectorXd compute_cwf_weights(
+      const std::vector<double>& energies,
+      const double Efermi,
+      const double ep0,
+      const double ep1,
+      const double temperature);
 }
 
 void polynomial_regression(

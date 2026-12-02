@@ -1,12 +1,18 @@
 #include "math_zone.h"
+#include "../constants.h"
 #include <Eigen/Core>
 #include <Eigen/Eigenvalues>
 #include <Eigen/LU>
+#include <Eigen/SVD>
 
 #include <cmath>
 #include <iostream>
 #include <cstdlib>   //Use exit function
 #include <stdexcept>
+#include <sstream>
+#include <iomanip>
+#include <limits>
+#include <algorithm>
 
 namespace DFT_plus_DMFT
 {
@@ -35,6 +41,98 @@ namespace DFT_plus_DMFT
       throw std::invalid_argument("Lowdin orthogonalization requires a nonempty matrix");
 
     return A * hermitian_inverse_sqrt(A.adjoint()*A);
+  }
+
+  Matrix polar_orthogonalize(const Matrix& A)
+  {
+    if(A.rows() == 0 || A.cols() == 0)
+      throw std::invalid_argument("polar orthogonalization requires a nonempty matrix");
+    if(A.rows() < A.cols())
+      throw std::invalid_argument("polar orthogonalization requires at least as many rows as columns");
+
+    Eigen::JacobiSVD<Matrix> svd(A, Eigen::ComputeThinU | Eigen::ComputeThinV);
+    if(svd.info() != Eigen::Success)
+      throw std::runtime_error("SVD did not converge");
+    const auto& singular_values = svd.singularValues();
+    for(int i=0; i<A.cols(); i++)
+      if(!std::isfinite(singular_values[i]))
+        throw std::runtime_error("non-finite singular value");
+
+    const double s_max = singular_values[0];
+    const double s_min = singular_values[static_cast<std::size_t>(A.cols() - 1)];
+    const double rank_tolerance =
+        std::numeric_limits<double>::epsilon()*
+        static_cast<double>(std::max(A.rows(), A.cols()))*s_max;
+
+    if(!(s_max > 0.0) || s_min <= rank_tolerance)
+    {
+      std::ostringstream message;
+      message << "rank-deficient matrix"
+              << std::setprecision(17)
+              << " s_max=" << s_max
+              << " s_min=" << s_min
+              << " rank_tolerance=" << rank_tolerance;
+      throw std::runtime_error(message.str());
+    }
+
+    const double rcond = s_min/s_max;
+    if(!std::isfinite(rcond) || rcond < 1.0e-10)
+    {
+      std::ostringstream message;
+      message << "ill-conditioned matrix"
+              << std::setprecision(17)
+              << " s_max=" << s_max
+              << " s_min=" << s_min
+              << " rcond=" << rcond;
+      throw std::runtime_error(message.str());
+    }
+
+    return svd.matrixU() * svd.matrixV().adjoint();
+  }
+
+  Eigen::VectorXd compute_cwf_weights(
+      const std::vector<double>& energies,
+      const double Efermi,
+      const double ep0,
+      const double ep1,
+      const double temperature)
+  {
+    if(energies.empty() || !std::isfinite(Efermi) ||
+       !std::isfinite(ep0) || !std::isfinite(ep1) ||
+       !std::isfinite(temperature) || !(ep0 < ep1) ||
+       !(temperature > 0.0))
+      throw std::runtime_error("invalid CWF weight parameters");
+
+    const double epsi0 = Efermi + ep0/GLC::Hartree_to_eV;
+    const double epsi1 = Efermi + ep1/GLC::Hartree_to_eV;
+    const double beta = GLC::Hartree_to_eV/temperature;
+    if(!std::isfinite(epsi0) || !std::isfinite(epsi1) ||
+       !std::isfinite(beta) || !(epsi0 < epsi1))
+      throw std::runtime_error("non-finite CWF energy conversion");
+
+    Eigen::VectorXd weights(energies.size());
+    const double weight_tolerance =
+        64.0*std::numeric_limits<double>::epsilon();
+    for(int iband=0; iband<static_cast<int>(energies.size()); iband++)
+    {
+      const double energy = energies[iband];
+      if(!std::isfinite(energy))
+        throw std::runtime_error("non-finite KS energy");
+
+      const double lower_exponent = beta*(epsi0 - energy);
+      const double upper_exponent = beta*(energy - epsi1);
+      double weight = 0.0;
+      if(lower_exponent < 25.0 && upper_exponent < 25.0)
+        weight = 1.0/(1.0 + std::exp(lower_exponent))
+               + 1.0/(1.0 + std::exp(upper_exponent)) - 1.0;
+
+      if(!std::isfinite(weight) || weight < -weight_tolerance ||
+         weight > 1.0 + weight_tolerance)
+        throw std::runtime_error("invalid CWF window weight");
+
+      weights[iband] = std::max(0.0, std::min(1.0, weight));
+    }
+    return weights;
   }
 }
 

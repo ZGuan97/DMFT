@@ -563,15 +563,16 @@ namespace DMFT
 
     //projector
     bool projector_given = false;
+    bool projector_legacy_cwf = false;
     try {
       std::vector<std::string> str_val;
       this->read_parameter("projector", str_val);
 
       const std::string projector_name = this->strtolower(str_val[0]);
       if(projector_name == "default" || projector_name == "nao")
-        this->flag_projector = 1;
+        projector_legacy_cwf = false;
       else if(projector_name == "cwf")
-        this->flag_projector = 2;
+        projector_legacy_cwf = true;
       else
       {
         std::cerr << "Unsupported projector '" << str_val[0]
@@ -586,7 +587,7 @@ namespace DMFT
       std::exit(EXIT_FAILURE);
     }
     catch(const bool not_given){
-      this->flag_projector = 1;
+      projector_legacy_cwf = false;
     }
 
     bool projection_weight_given = false;
@@ -612,21 +613,19 @@ namespace DMFT
       std::exit(EXIT_FAILURE);
     }
     catch(const bool not_given){
-      projection_weight_cwf = this->flag_projector == 2;
+      projection_weight_cwf = projector_legacy_cwf;
     }
 
     if(projector_given && projection_weight_given &&
-       ((this->flag_projector == 2) != projection_weight_cwf))
+       projector_legacy_cwf && !projection_weight_cwf)
     {
       std::cerr << "Conflicting projector and projection_weight settings" << std::endl;
       std::exit(EXIT_FAILURE);
     }
 
     this->flag_projection_weight = projection_weight_cwf;
-    if(this->flag_projection_weight) this->flag_projector = 2;
 
-    if(this->flag_projector ==1) GLV::ofs_running << "projector  default" << std::endl;
-    else if(this->flag_projector ==2) GLV::ofs_running << "projector  cwf" << std::endl;
+    GLV::ofs_running << "projector  default" << std::endl;
     GLV::ofs_running << "projection_weight  "
                      << (this->flag_projection_weight ? "cwf" : "none") << std::endl;
 
@@ -685,7 +684,7 @@ namespace DMFT
     catch(const bool not_given){
       this->cwf_t = 0.01;
     }
-    if(this->flag_projector==2){
+    if(this->flag_projection_weight){
       if(!(this->cwf_ep0 < this->cwf_ep1) || !(this->cwf_t > 0.0))
       {
         std::cerr << "Invalid CWF parameters: require cwf_ep0 < cwf_ep1 "
@@ -1033,7 +1032,6 @@ namespace DMFT
     else if (std::strcmp("cwf_ep0", word.c_str()) == 0) return &cwf_ep0;
     else if (std::strcmp("cwf_ep1", word.c_str()) == 0) return &cwf_ep1;
     else if (std::strcmp("cwf_t", word.c_str()) == 0) return &cwf_t;
-    else if (std::strcmp("projector", word.c_str()) == 0) return &flag_projector;
     else if (std::strcmp("projection_weight", word.c_str()) == 0) return &flag_projection_weight;
     else if (std::strcmp("projection_min_weight", word.c_str()) == 0) return &projection_min_weight;
     else if (std::strcmp("nf", word.c_str()) == 0) return &nf;
