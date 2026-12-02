@@ -9,33 +9,33 @@
 
 namespace DFT_output
 {
-  class overlap_matrix
-  {
-    public:
-    overlap_matrix(){};
-    overlap_matrix(const int DFT_solver, const std::string dir);
+    class overlap_matrix
+    {
+        public:
+        overlap_matrix(){};
+        overlap_matrix(const int DFT_solver, const std::string dir);
 
-    ~overlap_matrix(){};
+        ~overlap_matrix(){};
 
-    aims::overlap_matrix ovlp_aims;
-    abacus::overlap_matrix ovlp_abacus;
+        aims::overlap_matrix ovlp_aims;
+        abacus::overlap_matrix ovlp_abacus;
 
-    void evaluate_ovlp_k(const int ik, const std::vector<int>& basis_indices);
+        void evaluate_ovlp_k(const int ik, const std::vector<int>& basis_indices);
 
-    int basis_n() const;
+        int basis_n() const;
 
-    // Test
-    void out();
+        // Test
+        void out();
 
-    // ========================
-    //     interface
-    //=========================
-    DFT_plus_DMFT::Matrix& overlap();
-    
-    DFT_plus_DMFT::Matrix& overlap_localorb();
+        // ========================
+        //     interface
+        //=========================
+        DFT_plus_DMFT::Matrix& overlap();
 
-    private:
-    int flag_DFT_solver;          //1:aims, 2:ABACUS
+        DFT_plus_DMFT::Matrix& overlap_localorb();
 
-  };
+        private:
+        int flag_DFT_solver;          //1:aims, 2:ABACUS
+
+    };
 }
