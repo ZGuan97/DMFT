@@ -27,7 +27,7 @@ namespace DFT_output
     int norb(){return n_DMFT_orb;}
     int equ_atom(int iatom);
     int L(const int iatom);
-    int iorb2ibasis(const int iorb);
+    int iorb2ibasis(const int iorb) const;
     double Uval(const int iatom);
     double Jval(const int iatom);
     double occ_num(const int iatom, const int ispin);

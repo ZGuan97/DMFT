@@ -12,6 +12,12 @@
 #include "../para/KS_bands.h"
 namespace DFT_plus_DMFT
 {
+  struct ProjectionSpace
+  {
+    std::vector<int> basis_indices;
+    std::vector<int> correlated_columns;
+  };
+
   class projector
   {
     public:
@@ -29,6 +35,18 @@ namespace DFT_plus_DMFT
         const double CWF_T,
         const double projection_min_weight = 0.9);
 
+    void evaluate_projector(
+        const bool use_energy_weight,
+        const int DFT_solver,
+        DFT_output::KS_bands& band,
+        DFT_plus_DMFT::Hilbert_space& space,
+        DFT_output::atoms_info& atom,
+        const double CWF_ep0,
+        const double CWF_ep1,
+        const double CWF_T,
+        const double projection_min_weight,
+        const ProjectionSpace& projection_space);
+
 
     //===========================
     //   interface
@@ -44,10 +62,10 @@ namespace DFT_plus_DMFT
     private:
     int n_basis;
 
-    //projector_mat[ik][iatom][is]: nbands x m_tot
+    // projector_mat[ik][iatom][is]: n_bands x n_corr_atom
     std::vector<std::vector<std::vector<Matrix>>> projector_mat;
-  
-    // Tight binding Hamiltonian: TB_Hk[ik][iatom][is][m]
+
+    // TB_Hk[ik][iatom][is][m]: n_corr_atom local energies
     std::vector<std::vector<std::vector<std::vector<std::complex<double>>>>> TB_Hk;
     
   };

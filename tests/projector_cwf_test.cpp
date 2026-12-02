@@ -58,6 +58,12 @@ int main()
         [&] { DFT_plus_DMFT::compute_cwf_weights(energies, 0.0, -1.0, 1.0, 0.0); },
         "nonpositive CWF temperature must fail");
 
+    const std::vector<double> outside{10.0/eV, 11.0/eV, 12.0/eV};
+    const Eigen::VectorXd outside_weights = DFT_plus_DMFT::compute_cwf_weights(
+        outside, 0.0, -1.0, 1.0, 0.1);
+    check(outside_weights.maxCoeff() == 0.0,
+          "CWF window with no usable states must be detectable");
+
     std::cout << "projector CWF tests passed\n";
     return 0;
 }

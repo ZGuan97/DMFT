@@ -35,7 +35,7 @@ namespace DFT_output
     return this->angular_momment[iatom];
   }
 
-  int atoms_info::iorb2ibasis(const int iorb)
+  int atoms_info::iorb2ibasis(const int iorb) const
   {
     if(iorb<0 || iorb>=this->n_DMFT_orb)
     {
