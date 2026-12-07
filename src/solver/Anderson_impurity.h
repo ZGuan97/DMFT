@@ -69,6 +69,15 @@ namespace DMFT
           const int nomega,
           const int mag);
 
+    void evaluate_dmft_local_occupation(
+          DMFT::input_info& in,
+          DFT_output::KS_bands& band,
+          DFT_plus_DMFT::projector& proj,
+          DFT_output::atoms_info& atom,
+          DFT_plus_DMFT::Hilbert_space& space,
+          const double mu,
+          const int mag);
+
     void read_self_energy(
           const bool restart,
           const int char_step,
@@ -96,6 +105,9 @@ namespace DMFT
 
     // interfaces
     std::vector<double>& delta_scf(){return scf_delta;}
+
+    const std::vector<std::vector<double>>& dmft_local_occupation() const
+        {return dmft_occ;}
 
     std::vector<std::vector<std::vector<DFT_plus_DMFT::Matrix>>>&
         Matsubara_Gf(){return Green_fun_omega;}
@@ -143,6 +155,9 @@ namespace DMFT
     std::vector<std::vector<std::vector<DFT_plus_DMFT::Matrix>>> Green_fun_omega_save;
 
     std::vector<double> scf_delta;
+
+    // DMFT occupation[ineq][spin]; DFT occupations remain in atoms_info.
+    std::vector<std::vector<double>> dmft_occ;
 
   };
 }

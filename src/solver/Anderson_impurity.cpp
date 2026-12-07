@@ -1,6 +1,7 @@
 #include "Anderson_impurity.h"
 #include "../mpi_environment.h"
 #include "math_zone.h"
+#include "density_matrix.h"
 #include "../matrix_types.h"
 #include <Eigen/Dense>
 #include "../debug.h"
@@ -905,6 +906,65 @@ namespace DMFT
         }//is
       }//iomega
     }//ineq
+
+    return;
+  }
+
+  void impurity::evaluate_dmft_local_occupation(
+                DMFT::input_info& in,
+                DFT_output::KS_bands& band,
+                DFT_plus_DMFT::projector& proj,
+                DFT_output::atoms_info& atom,
+                DFT_plus_DMFT::Hilbert_space& space,
+                const double mu,
+                const int mag)
+  {
+    debug::codestamp("impurity::evaluate_dmft_local_occupation");
+
+    const int ineq_num = atom.inequ_atoms();
+    const int nspin = band.nspins();
+    const int nks = band.nk();
+    const std::vector<int>& wbands = space.Wbands();
+    const std::vector<double>& fk = band.kweight();
+    const double beta = in.get().beta;
+
+    this->dmft_occ.assign(ineq_num, std::vector<double>(2, 0.0));
+    auto local_occ = this->dmft_occ;
+
+    int ik_count = 0;
+    for(int ik=0; ik<nks; ik++)
+    {
+      if(ik%mpi_ntasks() != mpi_rank()) continue;
+
+      for(int is=0; is<nspin; is++)
+      {
+        std::vector<Matrix> lattice_Sigma;
+        this->sigma.evalute_lattice_sigma(
+              0, mag, is, wbands, atom,
+              proj.proj_access(ik_count), lattice_Sigma);
+
+        const Matrix DM_window = DFT_plus_DMFT::density_matrix::density_matrix_window(
+              space.eigen_val()[is][ik], lattice_Sigma, beta, mu);
+
+        for(int ineq=0; ineq<ineq_num; ineq++)
+        {
+          const int iatom = atom.ineq_iatom(ineq);
+          const Matrix& P = proj.proj_access(ik_count)[iatom][is];
+          const Matrix D_local = P.adjoint() * DM_window * P;
+          local_occ[ineq][is] += fk[ik] * D_local.trace().real();
+        }
+      }
+      ik_count++;
+    }
+
+    for(int ineq=0; ineq<ineq_num; ineq++)
+      for(int is=0; is<nspin; is++)
+        MPI_Allreduce(&local_occ[ineq][is], &this->dmft_occ[ineq][is], 1,
+                      MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+
+    if(nspin==1)
+      for(int ineq=0; ineq<ineq_num; ineq++)
+        this->dmft_occ[ineq][1] = this->dmft_occ[ineq][0];
 
     return;
   }
