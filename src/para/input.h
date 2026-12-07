@@ -20,6 +20,9 @@ namespace DMFT
     int flag_impurity_solver;    
     int flag_interaction_type;        // density_density:1, kanamori:2, slater_condon:3, tensor:4; default:1
     int flag_double_counting;       //fll:1, nominal:2, arbitrary:3;   default:1
+    int dc_occupation;              //FLL occupation source, dft:0, dmft:1; default:dft
+    double dc_mix_param;            //linear mixing parameter for self-consistent FLL DC; default:0.2
+    double delta_dc;                //self-consistent FLL DC residual threshold; unit:eV; default:0.01
     int max_charge_step;            //number of the maximum charge self-consistent interation loop; default:1
     int max_dmft_step;              //number of the maximum DMFT interation step under each charge loop; default:1
     int max_dft_step;               //number of the maximum DFT interation step under each charge loop; default:1

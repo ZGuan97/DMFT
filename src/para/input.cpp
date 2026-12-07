@@ -33,6 +33,9 @@ namespace DMFT
     params.flag_impurity_solver = 4;
     params.flag_interaction_type = 1;
     params.flag_double_counting = 1;
+    params.dc_occupation = 0;
+    params.dc_mix_param = 0.2;
+    params.delta_dc = 0.01;
     params.projection_window = {-5.0, 5.0};
     params.max_charge_step = params.max_dmft_step = params.max_dft_step = 1;
     params.mc_step = 5000000;
@@ -169,6 +172,9 @@ namespace DMFT
     option("interaction_type", params.flag_interaction_type,
            {{"density_density", 1}, {"kanamori", 2}, {"slater_condon", 3}, {"tensor", 4}});
     option("double_counting", params.flag_double_counting, {{"fll", 1}, {"nominal", 2}, {"arbitrary", 3}});
+    option("dc_occupation", params.dc_occupation, {{"dft", 0}, {"dmft", 1}});
+    real("dc_mix_param", params.dc_mix_param);
+    real("delta_dc", params.delta_dc);
     window("projection_window", params.projection_window);
     integer("max_charge_step", params.max_charge_step);
     integer("max_dmft_step", params.max_dmft_step);
@@ -229,6 +235,18 @@ namespace DMFT
     // 步骤 4：检查第 1 类的必填条件，以及第 2、4 类的取值和组合约束。
     if(params.flag_double_counting == 2 && !input_entries.count("nf"))
       fail("nf", "required when double_counting is nominal; specify the nominal occupation explicitly");
+    if(params.dc_occupation == 1) {
+      if(params.flag_double_counting != 1)
+        fail("dc_occupation", "dmft is supported only with double_counting fll");
+      if(params.flag_magnetism != 3)
+        fail("dc_occupation", "dmft currently supports only magnetism para");
+      if(params.hyb_func)
+        fail("dc_occupation", "dmft does not support hybrid functionals");
+      if(params.max_charge_step != 1)
+        fail("dc_occupation", "dmft currently requires a fixed DFT charge density (max_charge_step 1)");
+      if(params.flag_interaction_type < 1 || params.flag_interaction_type > 3)
+        fail("dc_occupation", "dmft supports density_density, kanamori and slater_condon interactions only");
+    }
     // 后端和求解器限制沿用原实现，不增加新的物理参数范围约束。
     #ifndef __FHIaims
       if(params.flag_DFT_solver == 1) fail("dft_solver", "FHI-aims support is not compiled in");
@@ -280,6 +298,10 @@ namespace DMFT
       << "interaction_type  " << std::vector<std::string>{"", "density_density", "kanamori", "slater_condon", "tensor"}[params.flag_interaction_type] << '\n'
       << "double_counting  " << std::vector<std::string>{"", "fll", "nominal", "arbitrary"}[params.flag_double_counting] << '\n';
     if(params.flag_double_counting == 2) GLV::ofs_running << "nf  " << params.nf << '\n';
+    if(params.flag_double_counting == 1) GLV::ofs_running
+      << "dc_occupation  " << (params.dc_occupation == 0 ? "dft" : "dmft") << '\n'
+      << "dc_mix_param  " << params.dc_mix_param << '\n'
+      << "delta_dc  " << params.delta_dc << " eV\n";
     GLV::ofs_running
       << "projection_window  " << params.projection_window[0] << "  " << params.projection_window[1] << '\n'
       << "dos_window  " << params.dos_window[0] << "  " << params.dos_window[1] << '\n'

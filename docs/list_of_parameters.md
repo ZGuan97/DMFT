@@ -1,5 +1,5 @@
 ## List of all available parameters
-  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
+  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [dc_occupation](#dc_occupation) | [dc_mix_param](#dc_mix_param) | [delta_dc](#delta_dc) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
 
 [back to top](#list-of-all-available-parameters)
 
@@ -72,6 +72,30 @@
   - *tensor*: real static spin-orbital tensor from `Uijkl_impurityN.dat` in the calculation root; requires Rutgers.
 - **Convention**: `H_int = 1/2 sum U_ijkl c_i^dagger c_j^dagger c_k c_l`. File entries are zero-based `i j k l value_eV`, with all up-spin orbitals before all down-spin orbitals.
 - **Scope**: conserved Sz, no SOC, and the current diagonal bath/self-energy interface. See [tensor conventions, limitations and validation](../temp_docs/rutgers_general_interaction.md).
+
+[back to top](#list-of-all-available-parameters)
+
+### dc_occupation
+- **Type**: String
+- **Description**: Select the local occupation source for FLL double counting. This parameter has no effect on nominal double counting.
+  - *dft*: use the DFT projected occupations, preserving the original FLL calculation.
+  - *dmft*: use the interacting DMFT local occupations and update the FLL potential self-consistently. The first DMFT iteration is still initialized from the DFT occupations.
+- **Default**: dft.
+- **!!!NOTE**: The `dmft` mode currently supports only paramagnetic, non-SOC, non-hybrid-functional calculations with a fixed DFT charge density (`max_charge_step 1`) and density-density, Kanamori, or Slater-Condon interactions.
+
+[back to top](#list-of-all-available-parameters)
+
+### dc_mix_param
+- **Type**: Real
+- **Description**: Linear mixing parameter for the self-consistent FLL double-counting potential when `dc_occupation` is `dmft`. Only the DC potential is mixed; occupations are not mixed separately.
+- **Default**: 0.2.
+
+[back to top](#list-of-all-available-parameters)
+
+### delta_dc
+- **Type**: Real
+- **Description**: Convergence threshold in eV for the maximum pre-mixing residual between the target and current FLL DC potentials. In `dc_occupation dmft` mode, both the self-energy and DC residual must satisfy their convergence criteria.
+- **Default**: 0.01.
 
 [back to top](#list-of-all-available-parameters)
 

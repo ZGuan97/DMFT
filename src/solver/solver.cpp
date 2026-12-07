@@ -8,6 +8,7 @@
 #include "../utilities.h"
 
 #include <mpi.h>
+#include <algorithm>
 #include <iostream>
 #include <complex>
 #include <vector>
@@ -96,6 +97,10 @@ namespace DFT_plus_DMFT
       GLV::ofs_running << "<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><>" << std::endl;
 
       this->pars.bands.read();
+      if(this->pars.in.get().dc_occupation==1 && this->pars.bands.soc()){
+        std::cerr << "dc_occupation dmft does not support SOC" << std::endl;
+        std::exit(EXIT_FAILURE);
+      }
 
       if(abacus_charge && loop_count>1)
         this->space.KS_bands_window(2,pars.bands,pars.atom,pars.in);
@@ -296,6 +301,12 @@ namespace DFT_plus_DMFT
              this->pars.atom, this->proj, 
              this->imp.sigma, this->pars.in, this->space );
 
+    if(this->pars.in.get().dc_occupation==1)
+      this->imp.evaluate_dmft_local_occupation(
+            this->pars.in, this->pars.bands, this->proj,
+            this->pars.atom, this->space, this->Mu.mu_corrected(),
+            this->pars.in.get().flag_magnetism);
+
     this->update_Anderson_impurities();
 
     //prepare the files needed by the impurity solvers
@@ -425,6 +436,10 @@ namespace DFT_plus_DMFT
     GLV::ofs_running << "\n================ Begin calculating DFT+DMFT spectra ================" << std::endl;
 
     this->pars.bands.read();
+    if(this->pars.in.get().dc_occupation==1 && this->pars.bands.soc()){
+      std::cerr << "dc_occupation dmft does not support SOC" << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
 
     this->space.KS_bands_window(
           1, this->pars.bands,
@@ -639,6 +654,71 @@ namespace DFT_plus_DMFT
     }
     GLV::ofs_running << std::endl;
     GLV::ofs_running.unsetf(std::ios::scientific);
+
+    if(this->pars.in.get().dc_occupation==1)
+    {
+      auto& Vdc = this->imp.sigma.dc.Vdc();
+      const auto Vdc_current = Vdc;
+      this->imp.sigma.dc.cal_double_counting(
+            this->pars.in.get().flag_double_counting,
+            this->pars.bands.soc(), this->pars.bands.nspins(),
+            this->pars.atom, this->pars.in,
+            this->pars.in.get().hyb_func,
+            this->pars.in.get().hyf_xc_alpha,
+            this->pars.in.get().flag_hyf_dc_mode,
+            this->imp.dmft_local_occupation());
+      const auto& Vdc_target = Vdc;
+
+      const int ineq_num = this->pars.atom.inequ_atoms();
+      std::vector<std::vector<double>> dc_residual(ineq_num);
+      double max_dc_residual = 0.0;
+      for(int ineq=0; ineq<ineq_num; ineq++)
+      {
+        dc_residual[ineq].assign(Vdc[ineq].size(), 0.0);
+        const int m_tot = this->pars.atom.iatom_norb()[this->pars.atom.ineq_iatom(ineq)];
+        for(int is=0; is<Vdc[ineq].size(); is++)
+        {
+          for(int m=0; m<m_tot; m++)
+          {
+            const double residual = GLC::Hartree_to_eV * std::abs(
+                Vdc_target[ineq][is][m*m_tot+m] - Vdc_current[ineq][is][m*m_tot+m]);
+            dc_residual[ineq][is] = std::max(dc_residual[ineq][is], residual);
+          }
+          max_dc_residual = std::max(max_dc_residual, dc_residual[ineq][is]);
+        }
+      }
+
+      const bool dc_convergency = max_dc_residual <= this->pars.in.get().delta_dc;
+      GLV::ofs_running << "Self-consistency of double counting: "
+                       << (dc_convergency ? "true" : "false")
+                       << ", maximum residual " << max_dc_residual << " eV" << std::endl;
+
+      const double alpha_dc = this->pars.in.get().dc_mix_param;
+      for(int ineq=0; ineq<ineq_num; ineq++)
+      {
+        const int iatom = this->pars.atom.ineq_iatom(ineq);
+        const int m_tot = this->pars.atom.iatom_norb()[iatom];
+        for(int is=0; is<Vdc[ineq].size(); is++)
+        {
+          const double current = GLC::Hartree_to_eV * Vdc_current[ineq][is][0].real();
+          const double target = GLC::Hartree_to_eV * Vdc_target[ineq][is][0].real();
+          const double mixed = (1.0-alpha_dc)*current + alpha_dc*target;
+          GLV::ofs_running << std::fixed << std::setprecision(6)
+                << "DC impurity " << ineq << " spin " << is
+                << ": DFT occ " << this->pars.atom.occ_num(iatom,is)
+                << ", DMFT occ " << this->imp.dmft_local_occupation()[ineq][is]
+                << ", current DC " << current << " eV"
+                << ", target DC " << target << " eV"
+                << ", mixed DC " << mixed << " eV"
+                << ", residual " << dc_residual[ineq][is] << " eV" << std::endl;
+
+          for(int m_index=0; m_index<m_tot*m_tot; m_index++)
+            Vdc[ineq][is][m_index] = (1.0-alpha_dc)*Vdc_current[ineq][is][m_index]
+                                   + alpha_dc*Vdc_target[ineq][is][m_index];
+        }
+      }
+      convergency = convergency && dc_convergency;
+    }
 
     return convergency;
   }

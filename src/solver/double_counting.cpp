@@ -5,6 +5,7 @@
 #include "../global_variables.h"
 #include "Slater_Condon_parameterization.h"
 
+#include <algorithm>
 #include <iomanip>
 #include <cstdlib>
 #include <fstream>
@@ -42,7 +43,8 @@ namespace DMFT
       DMFT::input_info& in,
       const bool hybrid_func,
       const double hyb_xc_coeff,
-      const int hyf_dc_mode)
+      const int hyf_dc_mode,
+      const std::vector<std::vector<double>>& fll_occupations)
   {
     debug::codestamp("double_counting::cal_double_counting");
 
@@ -57,6 +59,12 @@ namespace DMFT
 
       if(this->V_dc.empty()) this->V_dc.resize(atom.inequ_atoms());
 
+      const auto occupation = [&](const int ineq, const int is) {
+        return fll_occupations.empty()
+            ? atom.occ_num(atom.ineq_iatom(ineq),is)
+            : fll_occupations[ineq][is];
+      };
+
       for(int ineq=0; ineq<atom.inequ_atoms(); ineq++)
       {
         const int iatom=atom.ineq_iatom(ineq);
@@ -70,9 +78,9 @@ namespace DMFT
            in.get().flag_interaction_type == 2 ||
            in.get().flag_interaction_type == 4)
         {
-            //K. Held. Adv. Phys., 56(2007):829--926
-            Uavg = atom.Uval(iatom) - 5.0*(m_tot-1.0)*atom.Jval(iatom)/(2.0*m_tot-1.0);
-            Javg = 0.0;
+          // K. Held. Adv. Phys., 56(2007):829--926
+          Uavg = atom.Uval(iatom) - 5.0*(m_tot-1.0)*atom.Jval(iatom)/(2.0*m_tot-1.0);
+          Javg = 0.0;
         }
         else if(in.get().flag_interaction_type == 3)
         {
@@ -80,16 +88,23 @@ namespace DMFT
           Uavg = parameters[0];
           Javg = parameters[1];
         }
+        else
+        {
+          std::cerr << "Unsupported interaction type for FLL double counting" << std::endl;
+          std::exit(EXIT_FAILURE);
+        }
 
         if(this->V_dc[ineq].empty()) this->V_dc[ineq].resize(nspin_tmp);
-        
+
+        const double N = occupation(ineq,0) + occupation(ineq,1);
         for(int is=0; is<nspin_tmp; is++)
-        {       
-          if(this->V_dc[ineq][is].empty()) 
+        {
+          if(this->V_dc[ineq][is].empty())
             this->V_dc[ineq][is].resize(m_tot*m_tot, zero);
- 
-            const double Vdc_FLL =
-                Uavg * (atom.occ_num(iatom,0) + atom.occ_num(iatom,1) - 0.5) - Javg * (atom.occ_num(iatom,is) - 0.5);
+          std::fill(this->V_dc[ineq][is].begin(), this->V_dc[ineq][is].end(), zero);
+
+          const double Vdc_FLL = Uavg * (N - 0.5)
+              - Javg * (occupation(ineq,is) - 0.5);
 
           if(hybrid_func){
             if(hyf_dc_mode==1){
@@ -135,62 +150,25 @@ namespace DMFT
               std::exit(EXIT_FAILURE);
             }
           }
-          else{          
+          else{
             for(int m=0; m<m_tot; m++)
-              this->V_dc[ineq][is][m*m_tot+m] = std::complex<double>(Vdc_FLL, 0.0);  //*atom.occ_num_m()[iatom][is][m];
+              this->V_dc[ineq][is][m*m_tot+m] = std::complex<double>(Vdc_FLL, 0.0);
           }
-        
-         GLV::ofs_running << "===========impurity:" << ineq << " spin:" << is << "========\n";
-         
-         for(int m=0; m<m_tot; m++)
-           GLV::ofs_running << std::setw(12) << std::fixed << std::setprecision(6) << 
-             GLC::Hartree_to_eV*this->V_dc[ineq][is][m*m_tot+m].real();
 
-         GLV::ofs_running << std::endl;
-         if(in.get().flag_interaction_type == 3)
-           GLV::ofs_running << "DC parameters: U_DC=" << Uavg*GLC::Hartree_to_eV
-             << " eV J_DC=" << Javg*GLC::Hartree_to_eV << " eV N_DC="
-             << atom.occ_num(iatom,0)+atom.occ_num(iatom,1)
-             << " N_DC_spin=" << atom.occ_num(iatom,is) << '\n';
-        
-        }
-      }//ineq
+          GLV::ofs_running << "===========impurity:" << ineq << " spin:" << is << "========\n";
 
-      /*
-      for(int ineq=0; ineq<atom.inequ_atoms(); ineq++)
-      {
-        const int iatom=atom.ineq_iatom(ineq);
-        const int angular_L=atom.L(iatom);
-        const int m_tot = 2*angular_L+1;
-
-        int nspin_tmp=nspin;
-        if(SOC) nspin_tmp=4;
-
-        std::vector<double> Nelec(2,0.0);
-        for(int is=0; is<2; is++)
-        {
           for(int m=0; m<m_tot; m++)
-          {
-            if(m==2 || m==4) continue;
-            Nelec[is] += atom.occ_num_m()[iatom][is][m];
-          }
-        }
+            GLV::ofs_running << std::setw(12) << std::fixed << std::setprecision(6) <<
+              GLC::Hartree_to_eV*this->V_dc[ineq][is][m*m_tot+m].real();
 
-        this->V_dc.at(ineq).resize(nspin_tmp);
-        for(int is=0; is<nspin_tmp; is++)
-        {
-          this->V_dc.at(ineq).at(is).resize(m_tot*m_tot,zero);
-          const double tmp = atom.Uval(iatom)*(Nelec[0]+Nelec[1]-0.5)
-                            -atom.Jval(iatom)*(Nelec[is]-0.5) ;
-          for(int m=0; m<m_tot; m++)
-          {
-            if(m==2 || m==4) continue;
-            this->V_dc.at(ineq).at(is).at(m*m_tot+m) = std::complex<double>(tmp,0.0)*atom.occ_num_m()[iatom][is][m];
-          }
+          GLV::ofs_running << std::endl;
+          if(in.get().flag_interaction_type == 3)
+            GLV::ofs_running << "DC parameters: U_DC=" << Uavg*GLC::Hartree_to_eV
+              << " eV J_DC=" << Javg*GLC::Hartree_to_eV << " eV N_DC="
+              << N << " N_DC_spin=" << occupation(ineq,is) << '\n';
         }
-      }//ineq
-      */
-    }//type==1
+      }
+    }
     else if(type==2)
     {
       GLV::ofs_running << "\n=============Double counting(nominal)============" << std::endl;

@@ -20,7 +20,9 @@ namespace DMFT
             DMFT::input_info& in,
             const bool hybrid_func,
             const double hyb_xc_coeff,
-            const int hyf_dc_mode);
+            const int hyf_dc_mode,
+            // Optional FLL occupations[ineq][spin]; empty means DFT occupations.
+            const std::vector<std::vector<double>>& fll_occupations = {});
 
     //============================================
     //        interface
