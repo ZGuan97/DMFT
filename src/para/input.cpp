@@ -244,8 +244,8 @@ namespace DMFT
       std::cerr << "General interactions require rutgers-cthyb, comctqmc or quantum-chemistry" << std::endl;
       std::exit(EXIT_FAILURE);
     }
-    if(this->flag_impurity_solver==7 && this->flag_interaction_type==1) {
-      std::cerr << "quantum-chemistry requires kanamori, slater_condon or tensor interactions" << std::endl;
+    if(this->flag_impurity_solver==7 && this->flag_interaction_type!=2 && this->flag_interaction_type!=3) {
+      std::cerr << "quantum-chemistry requires kanamori or slater_condon interactions" << std::endl;
       std::exit(EXIT_FAILURE);
     }
     GLV::ofs_running << "interaction_type  "
@@ -554,7 +554,7 @@ namespace DMFT
 
     this->qc_solver = "fci";
     this->qc_n_bath = 0;
-    this->qc_n_nominal = 0.0;
+    this->qc_n_nominal = 0;
     this->qc_delta_n = 3;
     this->qc_nroots = 10;
     this->qc_max_iter = 100;
@@ -584,7 +584,7 @@ namespace DMFT
         try {
           value.clear();
           this->read_parameter("qc_n_nominal", value);
-          this->qc_n_nominal = std::stod(value[0]);
+          this->qc_n_nominal = std::stoi(value[0]);
         }
         catch(const bool not_given) {
           throw std::runtime_error("qc_n_nominal must be given when impurity_solver is quantum-chemistry");
@@ -630,7 +630,7 @@ namespace DMFT
         }
 
         if(this->qc_n_bath<=0 || this->qc_nroots<=0 || this->qc_delta_n<0
-            || this->qc_max_iter<=0 || this->qc_n_nominal<0.0)
+            || this->qc_max_iter<=0 || this->qc_n_nominal<0)
           throw std::runtime_error("Invalid quantum-chemistry parameters");
       }
       catch(const std::string& message) {

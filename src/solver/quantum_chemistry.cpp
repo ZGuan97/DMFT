@@ -60,7 +60,7 @@ namespace DMFT
     qc_exe=*(const std::string*)in.parameter("qc_exe");
     const std::string qc_solver=*(const std::string*)in.parameter("qc_solver");
     const int n_bath=*(int*)in.parameter("qc_n_bath");
-    const double n_nominal=*(double*)in.parameter("qc_n_nominal");
+    const int n_nominal=*(int*)in.parameter("qc_n_nominal");
     const int delta_n=*(int*)in.parameter("qc_delta_n");
     const int nroots=*(int*)in.parameter("qc_nroots");
     const int max_iter=*(int*)in.parameter("qc_max_iter");
@@ -97,7 +97,9 @@ namespace DMFT
       out << "{\n";
       out << "  \"n_imp\": " << M << ",\n";
       out << "  \"nspin\": " << nspin << ",\n";
-      out << "  \"beta\": " << beta*unit << ",\n";
+      // C++ beta is in 1/Hartree; divide by the energy unit to write eV^-1.
+      // Then beta * omega[0] = pi with omega in eV.
+      out << "  \"beta\": " << beta/unit << ",\n";
       out << "  \"mu\": " << mu*unit << ",\n";
 
       out << "  \"omega\": [";

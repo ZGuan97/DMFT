@@ -58,7 +58,7 @@
   - *rutgers-cthyb*: A CT-HYB impurity solver. Refer to [Here](http://hauleweb.rutgers.edu/tutorials/Tutorial0.html)
   - *pacs*: A CT-HYB impurity solver
   - *iqist*: A CT-HYB impurity solver. Refer to [Here](https://github.com/huangli712/iQIST)
-  - *quantum-chemistry*: A finite-temperature exact-diagonalization solver. The C++ code writes the diagonal hybridization and Coulomb tensor, and `qc_exe` solves the discretized Anderson impurity model. Currently only nspin=1 without SOC, diagonal hybridization/self-energy, and the full Kanamori, Slater-Condon or tensor interaction are supported.
+  - *quantum-chemistry*: A finite-temperature exact-diagonalization solver. The C++ code writes the diagonal hybridization and Coulomb tensor, and `qc_exe` solves the discretized Anderson impurity model. Currently only nspin=1 without SOC, diagonal hybridization/self-energy, and the Kanamori or Slater-Condon interaction are supported; density_density and tensor are rejected.
 - **Default**: rutgers-cthyb.
 
 [back to top](#list-of-all-available-parameters)
@@ -70,7 +70,7 @@
   - *density_density*: the existing static density-density interaction using per-atom U and J.
   - *kanamori*: full static Kanamori, including spin-flip and pair-hopping; requires Rutgers, ComCTQMC or quantum-chemistry.
   - *slater_condon*: p/d/f-shell Slater integrals from optional `Slater_integrals_impurityN.dat` (eV), otherwise generated from shell-averaged U,J with TRIQS default ratios; requires Rutgers, ComCTQMC or quantum-chemistry. See [basis, input and validation](../temp_docs/slater_condon.md).
-  - *tensor*: real static spin-orbital tensor from `Uijkl_impurityN.dat` in the calculation root; requires Rutgers, ComCTQMC or quantum-chemistry.
+  - *tensor*: real static spin-orbital tensor from `Uijkl_impurityN.dat` in the calculation root; requires Rutgers or ComCTQMC; quantum-chemistry rejects it.
 - **Convention**: `H_int = 1/2 sum U_ijkl c_i^dagger c_j^dagger c_k c_l`. File entries are zero-based `i j k l value_eV`, with all up-spin orbitals before all down-spin orbitals.
 - **Scope**: conserved Sz, no SOC, and the current diagonal bath/self-energy interface. See [tensor conventions, limitations and validation](../temp_docs/rutgers_general_interaction.md).
 
@@ -91,7 +91,7 @@
 [back to top](#list-of-all-available-parameters)
 
 ### qc_n_nominal
-- **Type**: Real
+- **Type**: Integer
 - **Description**: Nominal impurity occupation used to center the electron-number window. It is independent of the `nf` parameter used by the double counting. Required when `impurity_solver quantum-chemistry` is used.
 
 [back to top](#list-of-all-available-parameters)

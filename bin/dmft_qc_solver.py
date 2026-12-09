@@ -82,7 +82,7 @@ def main(argv=None):
         mu = float(data["mu"])
         qc_solver = str(data.get("qc_solver", "fci")).lower()
         n_bath = int(data["qc_n_bath"])
-        n_nominal = float(data["qc_n_nominal"])
+        n_nominal = int(data["qc_n_nominal"])
         delta_n = int(data.get("qc_delta_n", 3))
         nroots = int(data.get("qc_nroots", 10))
         max_iter = int(data.get("qc_max_iter", 100))
@@ -97,7 +97,7 @@ def main(argv=None):
             f"  beta (1/eV)    {beta:.12g}",
             f"  mu (eV)        {mu:.12g}",
             f"  n_bath         {n_bath}",
-            f"  n_nominal      {n_nominal:.12g}",
+            f"  n_nominal      {n_nominal}",
             f"  delta_n        {delta_n}",
             f"  nroots         {nroots}",
             f"  max_iter       {max_iter}",
@@ -128,17 +128,19 @@ def main(argv=None):
                           delta_n=delta_n, nroots=nroots, max_iter=max_iter,
                           omega_max=omega_max)
         write_fit_outputs(Path.cwd(), omega, hyb_func, fit, args.input, parameters, fit_time)
+        if not fit.success:
+            raise RuntimeError("bath fitting did not converge; see fit_report.json")
 
         clock = time.time()
         h1e, eri = build_hamiltonian(eimp, mu, U, eps, V)
-        n_ref = n_nominal + 2 * np.count_nonzero(eps < 0)
+        n_ref = n_nominal + 2 * int(np.count_nonzero(eps < 0))
         ham_time = time.time() - clock
         norb = h1e.shape[0]
         lines += [
             "",
             "Hamiltonian",
             f"  norb           {norb}",
-            f"  n_ref          {n_ref:.0f}",
+            f"  n_ref          {n_ref}",
             f"  wall time      {ham_time:.3f} s",
         ]
         np.savez("hamiltonian.npz", h1e=h1e, eri=eri, norb=norb, n_imp=n_imp,
@@ -146,7 +148,7 @@ def main(argv=None):
 
         clock = time.time()
         result = solve_impurity(
-            h1e, eri, n_imp, beta=beta * HARTREE_TO_EV, n_ref=int(n_ref),
+            h1e, eri, n_imp, beta=beta * HARTREE_TO_EV, n_ref=n_ref,
             delta_n=delta_n, nroots=nroots, max_iter=max_iter)
         solve_time = time.time() - clock
         lines += [

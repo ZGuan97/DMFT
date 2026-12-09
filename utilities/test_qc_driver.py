@@ -79,10 +79,11 @@ class DriverTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             eimp = np.array([[0.3]])
             U = np.zeros((2, 2, 2, 2))
-            omega, _ = write_input(directory, eimp, 0.1, U,
-                                   np.array([-1.0]), np.array([0.8]),
-                                   beta=20.0, n_bath=1, n_nominal=1.0,
-                                   delta_n=3, nroots=10)
+            omega, hyb = write_input(directory, eimp, 0.1, U,
+                                     np.array([-1.0, 0.7]), np.array([0.8, 0.45]),
+                                     beta=20.0, n_bath=1, n_nominal=1,
+                                     delta_n=3, nroots=10)
+            self.assertAlmostEqual(20.0 * omega[0], np.pi)
             completed = run_driver(directory)
             self.assertEqual(completed.returncode, 0, completed.stderr)
             frequencies, sigma = read_complex_table(Path(directory) / "Sigma.dat")
@@ -92,8 +93,10 @@ class DriverTests(unittest.TestCase):
             with np.load(Path(directory) / "bath.npz") as bath:
                 eps = bath["eps"][0]
                 V = bath["V"][0]
-            # The fitted bath need not reproduce the input hybridization exactly.
+                delta_fit = bath["delta_fit"][0]
+            # One fitted pole cannot reproduce the two-pole input.
             self.assertEqual(eps.shape, (1, 1))
+            self.assertGreater(np.max(np.abs(delta_fit - hyb)), 1.0e-3)
 
     def test_interacting_aim_matches_direct_fci(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -103,7 +106,7 @@ class DriverTests(unittest.TestCase):
             U = kanamori_tensor(1, 1.5)
             beta = 10.0
             omega, _ = write_input(directory, eimp, 0.0, U, eps, V, beta,
-                                   n_bath=1, n_nominal=1.0, delta_n=3,
+                                   n_bath=1, n_nominal=1, delta_n=3,
                                    nroots=10, omega_max=None)
             completed = run_driver(directory)
             self.assertEqual(completed.returncode, 0, completed.stderr)
