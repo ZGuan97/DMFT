@@ -47,6 +47,15 @@ namespace DMFT
     int comctqmc_nproc;              //0: use allocated physical cores on the launching node
     long long warmup;               //warmup updates per chain; currently used only by ComCTQMC
     std::string comctqmc_exe, comctqmc_evalsim, comctqmc_launcher;
+    //quantum-chemistry impurity solver
+    std::string qc_solver;          //fci; default:fci
+    int qc_n_bath;                  //number of bath orbitals per impurity orbital; required
+    double qc_n_nominal;            //nominal impurity occupation used to center the electron-number window; required
+    int qc_delta_n;                 //half width of the electron-number window; default:3
+    int qc_nroots;                  //number of low-energy states per electron-number sector; default:10
+    int qc_max_iter;                //maximum number of Lanczos iterations; default:100
+    double qc_omega_max;            //maximum fitted Matsubara frequency in eV; 0 means the full grid
+    std::string qc_exe;             //path to the Python driver
     std::vector<double> proj_window;  //Energy window for hybridization function; default proj_window[0]=-5.0, proj_window[1]=5.0;
     std::vector<double> DOS_window;   //Energy window for DOS; default proj_window[0]=proj_window[0], proj_window[1]=proj_window[1];
     bool hyb_func;                  //Whether hybrid functional is used or not; default:false

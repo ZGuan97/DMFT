@@ -11,6 +11,7 @@
 #include "PACS_cthyb.h"
 #include "rutgers_cthyb.h"
 #include "comctqmc.h"
+#include "quantum_chemistry.h"
 #include "iQIST_narcissus.h"
 #include "Hilbert_space.h"
 #include "coulomb_tensor.h"
@@ -32,6 +33,7 @@ namespace DMFT
     PACS_CTHYB pacs;
     Rutgers_CTHYB Rutgers;
     ComCTQMC comctqmc;
+    QuantumChemistry quantum_chemistry;
     ALPS_CTHYB ALPS_hyb;
     ALPS_CTHYB_SEGMENT ALPS_hyb_segment;
     IQIST_NARCISSUS  iQIST_narcissus;

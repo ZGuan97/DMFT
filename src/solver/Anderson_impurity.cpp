@@ -603,6 +603,16 @@ namespace DMFT
           MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
         }
         break;
+      case 7:
+        try {
+          this->quantum_chemistry.output(char_step, DMFT_step, mu, in, atom, band,
+                this->impurity_level, this->hyb_omega, Umat);
+        }
+        catch(const std::exception& error) {
+          std::cerr << "quantum-chemistry input: " << error.what() << std::endl;
+          MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        }
+        break;
       default:
         std::cerr << "Not supported impurity solver" << std::endl;
         std::exit(EXIT_FAILURE);
@@ -631,7 +641,8 @@ namespace DMFT
        impurity_solver==3 ||
        impurity_solver==4 ||
        impurity_solver==5 ||
-       impurity_solver==6 )
+       impurity_solver==6 ||
+       impurity_solver==7 )
        axis_flag = 0;       //imaginary axis
     else axis_flag = 1;     //real axis
 
@@ -719,6 +730,10 @@ namespace DMFT
         break;
       case 6:
         this->comctqmc.read_self_energy(char_step, DMFT_step, band, in, atom,
+                sigma_new);
+        break;
+      case 7:
+        this->quantum_chemistry.read_self_energy(char_step, DMFT_step, band, in, atom,
                 sigma_new);
         break;
       default:

@@ -447,6 +447,7 @@ alps_cthyb_segment.o \\
 rutgers_cthyb.o \\
 rutgers_atomic.o \\
 comctqmc.o \\
+quantum_chemistry.o \\
 Slater_Condon_parameterization.o \\
 iQIST_narcissus.o \\
 math_zone.o \\
@@ -536,6 +537,7 @@ alps_cthyb_segment.o \\
 rutgers_cthyb.o \\
 rutgers_atomic.o \\
 comctqmc.o \\
+quantum_chemistry.o \\
 Slater_Condon_parameterization.o \\
 iQIST_narcissus.o \\
 math_zone.o \\

@@ -372,6 +372,9 @@ namespace DFT_plus_DMFT
       case 6:
         this->imp.comctqmc.impurities_solving(char_step, DMFT_step, atom);
         break;
+      case 7:
+        this->imp.quantum_chemistry.impurities_solving(char_step, DMFT_step, atom);
+        break;
       default:
         std::cerr << "Not supported impurity solver" << std::endl;
         std::exit(EXIT_FAILURE);
@@ -398,7 +401,8 @@ namespace DFT_plus_DMFT
          impurity_solver==3 ||
          impurity_solver==4 ||
          impurity_solver==5 ||
-         impurity_solver==6 )
+         impurity_solver==6 ||
+         impurity_solver==7 )
          this->flag_axis = 0;       //imaginary axis
       else this->flag_axis = 1;     //real axis
 

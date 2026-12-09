@@ -195,6 +195,8 @@ namespace DMFT
         this->flag_impurity_solver = 5;
       else if(this->strtolower(str_val[0])=="comctqmc")
         this->flag_impurity_solver = 6;
+      else if(this->strtolower(str_val[0])=="quantum-chemistry")
+        this->flag_impurity_solver = 7;
       else
       {
         std::cerr << "unsupported value of impurity_solver " << this->strtolower(str_val[0]) << std::endl;
@@ -216,6 +218,7 @@ namespace DMFT
     else if(this->flag_impurity_solver==4) GLV::ofs_running << "rutgers-cthyb" << std::endl;
     else if(this->flag_impurity_solver==5) GLV::ofs_running << "iqist" << std::endl;
     else if(this->flag_impurity_solver==6) GLV::ofs_running << "comctqmc" << std::endl;
+    else if(this->flag_impurity_solver==7) GLV::ofs_running << "quantum-chemistry" << std::endl;
 
     //interaction_type
     this->flag_interaction_type = 1;
@@ -237,8 +240,12 @@ namespace DMFT
       std::cerr << messg << std::endl;
       std::exit(EXIT_FAILURE);
     }
-    if(this->flag_interaction_type!=1 && this->flag_impurity_solver!=4 && this->flag_impurity_solver!=6) {
-      std::cerr << "General interactions require rutgers-cthyb or comctqmc" << std::endl;
+    if(this->flag_interaction_type!=1 && this->flag_impurity_solver!=4 && this->flag_impurity_solver!=6 && this->flag_impurity_solver!=7) {
+      std::cerr << "General interactions require rutgers-cthyb, comctqmc or quantum-chemistry" << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+    if(this->flag_impurity_solver==7 && this->flag_interaction_type==1) {
+      std::cerr << "quantum-chemistry requires kanamori, slater_condon or tensor interactions" << std::endl;
       std::exit(EXIT_FAILURE);
     }
     GLV::ofs_running << "interaction_type  "
@@ -543,6 +550,105 @@ namespace DMFT
         << "comctqmc_exe  " << this->comctqmc_exe << '\n'
         << "comctqmc_evalsim  " << this->comctqmc_evalsim << '\n'
         << "comctqmc_launcher  " << this->comctqmc_launcher << std::endl;
+    }
+
+    this->qc_solver = "fci";
+    this->qc_n_bath = 0;
+    this->qc_n_nominal = 0.0;
+    this->qc_delta_n = 3;
+    this->qc_nroots = 10;
+    this->qc_max_iter = 100;
+    this->qc_omega_max = 0.0;
+    this->qc_exe = "";
+    if(this->flag_impurity_solver==7)
+    {
+      try {
+        std::vector<std::string> value;
+        try {
+          this->read_parameter("qc_solver", value);
+          this->qc_solver = this->strtolower(value[0]);
+        }
+        catch(const bool not_given) { (void)not_given; }
+        if(this->qc_solver!="fci")
+          throw std::runtime_error("Unsupported qc_solver " + this->qc_solver);
+
+        try {
+          value.clear();
+          this->read_parameter("qc_n_bath", value);
+          this->qc_n_bath = std::stoi(value[0]);
+        }
+        catch(const bool not_given) {
+          throw std::runtime_error("qc_n_bath must be given when impurity_solver is quantum-chemistry");
+        }
+
+        try {
+          value.clear();
+          this->read_parameter("qc_n_nominal", value);
+          this->qc_n_nominal = std::stod(value[0]);
+        }
+        catch(const bool not_given) {
+          throw std::runtime_error("qc_n_nominal must be given when impurity_solver is quantum-chemistry");
+        }
+
+        try {
+          value.clear();
+          this->read_parameter("qc_delta_n", value);
+          this->qc_delta_n = std::stoi(value[0]);
+        }
+        catch(const bool not_given) { (void)not_given; }
+
+        try {
+          value.clear();
+          this->read_parameter("qc_nroots", value);
+          this->qc_nroots = std::stoi(value[0]);
+        }
+        catch(const bool not_given) { (void)not_given; }
+
+        try {
+          value.clear();
+          this->read_parameter("qc_max_iter", value);
+          this->qc_max_iter = std::stoi(value[0]);
+        }
+        catch(const bool not_given) { (void)not_given; }
+
+        try {
+          value.clear();
+          this->read_parameter("qc_omega_max", value);
+          this->qc_omega_max = parse_cwf_value("qc_omega_max", value[0]);
+          if(this->qc_omega_max<=0.0)
+            throw std::runtime_error("qc_omega_max must be positive");
+        }
+        catch(const bool not_given) { (void)not_given; }
+
+        try {
+          value.clear();
+          this->read_parameter("qc_exe", value);
+          this->qc_exe = value[0];
+        }
+        catch(const bool not_given) {
+          throw std::runtime_error("qc_exe must be given when impurity_solver is quantum-chemistry");
+        }
+
+        if(this->qc_n_bath<=0 || this->qc_nroots<=0 || this->qc_delta_n<0
+            || this->qc_max_iter<=0 || this->qc_n_nominal<0.0)
+          throw std::runtime_error("Invalid quantum-chemistry parameters");
+      }
+      catch(const std::string& message) {
+        std::cerr << message << std::endl;
+        std::exit(EXIT_FAILURE);
+      }
+      catch(const std::exception& error) {
+        std::cerr << error.what() << std::endl;
+        std::exit(EXIT_FAILURE);
+      }
+      GLV::ofs_running << "qc_solver  " << this->qc_solver << '\n'
+        << "qc_n_bath  " << this->qc_n_bath << '\n'
+        << "qc_n_nominal  " << this->qc_n_nominal << '\n'
+        << "qc_delta_n  " << this->qc_delta_n << '\n'
+        << "qc_nroots  " << this->qc_nroots << '\n'
+        << "qc_max_iter  " << this->qc_max_iter << '\n'
+        << "qc_omega_max  " << this->qc_omega_max << '\n'
+        << "qc_exe  " << this->qc_exe << std::endl;
     }
 
     int local_symmetry_tmp;
@@ -883,6 +989,14 @@ namespace DMFT
           key_str_lower=="comctqmc_exe" ||
           key_str_lower=="comctqmc_evalsim" ||
           key_str_lower=="comctqmc_launcher" ||
+          key_str_lower=="qc_solver" ||
+          key_str_lower=="qc_n_bath" ||
+          key_str_lower=="qc_n_nominal" ||
+          key_str_lower=="qc_delta_n" ||
+          key_str_lower=="qc_nroots" ||
+          key_str_lower=="qc_max_iter" ||
+          key_str_lower=="qc_omega_max" ||
+          key_str_lower=="qc_exe" ||
           std::strcmp("double_counting", key_str_lower.c_str())==0 ||
           std::strcmp("max_charge_step", key_str_lower.c_str())==0 ||
           std::strcmp("max_dmft_step", key_str_lower.c_str())==0 ||
@@ -971,6 +1085,14 @@ namespace DMFT
     else if(word=="comctqmc_exe") return &comctqmc_exe;
     else if(word=="comctqmc_evalsim") return &comctqmc_evalsim;
     else if(word=="comctqmc_launcher") return &comctqmc_launcher;
+    else if(word=="qc_solver") return &qc_solver;
+    else if(word=="qc_n_bath") return &qc_n_bath;
+    else if(word=="qc_n_nominal") return &qc_n_nominal;
+    else if(word=="qc_delta_n") return &qc_delta_n;
+    else if(word=="qc_nroots") return &qc_nroots;
+    else if(word=="qc_max_iter") return &qc_max_iter;
+    else if(word=="qc_omega_max") return &qc_omega_max;
+    else if(word=="qc_exe") return &qc_exe;
     else if(std::strcmp("double_counting", word.c_str())==0) return &flag_double_counting;
     else if(std::strcmp("max_charge_step", word.c_str())==0) return &charge_step_max;
     else if(std::strcmp("max_dmft_step", word.c_str())==0) return &DMFT_step_max;

@@ -33,3 +33,14 @@ After the DFT+DMFT calculations finished, there will be following output files
   -`DMFT_running.log`: This is the log file of the DFT+DMFT calculations. It contains information about the DFT+DMFT calculations.
 
   -`dmft/`:This folder contains all outputs given by impurity solvers.
+
+### Quantum-chemistry impurity outputs
+With `impurity_solver quantum-chemistry`, every inequivalent impurity is solved in
+
+    dmft/charge_step<X>/dmft_step<Y>/impurity<Z>/quantum_chemistry/
+
+The C++ code writes `input.json` there with the Matsubara grid, impurity levels, hybridization and Coulomb tensor in eV. The Python driver adds `bath.npz`, `delta_fit.dat`, `fit_report.json`, `hamiltonian.npz`, `Sigma.dat`, `Gw.out`, `solver.log` and `solver.stdout`. `Sigma.dat` and `Gw.out` contain one spin block with one row per Matsubara frequency,
+
+    omega Re(f_1) Im(f_1) ... Re(f_M) Im(f_M)
+
+`Sigma.dat` is in eV. Only its diagonal is read back into the DMFT self-energy.
