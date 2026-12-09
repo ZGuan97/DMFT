@@ -80,7 +80,7 @@ def main(argv=None):
         n_imp = int(data["n_imp"])
         beta = float(data["beta"])          # eV^-1
         mu = float(data["mu"])
-        qc_solver = str(data.get("qc_solver", "fci")).lower()
+        qc_solver = str(data.get("qc_solver", "csf_fci")).lower()
         n_bath = int(data["qc_n_bath"])
         n_nominal = int(data["qc_n_nominal"])
         delta_n = int(data.get("qc_delta_n", 3))
@@ -90,7 +90,7 @@ def main(argv=None):
         max_space = None if max_space is None or int(max_space) <= 0 else int(max_space)
         omega_max = data.get("qc_omega_max")
         omega_max = None if omega_max is None else float(omega_max)
-        if qc_solver != "fci":
+        if qc_solver not in ("det_fci", "csf_fci"):
             raise ValueError(f"unsupported qc_solver {qc_solver!r}")
 
         lines += [
@@ -152,7 +152,8 @@ def main(argv=None):
         clock = time.time()
         result = solve_impurity(
             h1e, eri, n_imp, beta=beta * HARTREE_TO_EV, n_ref=n_ref,
-            delta_n=delta_n, nroots=nroots, max_iter=max_iter, max_space=max_space)
+            delta_n=delta_n, nroots=nroots, max_iter=max_iter, max_space=max_space,
+            solver="csf_fci" if qc_solver == "csf_fci" else "det_fci")
         solve_time = time.time() - clock
         lines += [
             "",

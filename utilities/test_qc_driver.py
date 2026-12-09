@@ -19,6 +19,11 @@ try:
 except ImportError:
     solve_impurity = None
 
+try:
+    from pyscf import csf_fci
+except ImportError:
+    csf_fci = None
+
 
 def kanamori_tensor(n_orb, U, J=0.0):
     L = 2 * n_orb
@@ -36,7 +41,8 @@ def kanamori_tensor(n_orb, U, J=0.0):
 
 
 def write_input(directory, eimp, mu, U, eps, V, beta, n_bath, n_nominal,
-                delta_n=3, nroots=10, max_iter=100, omega_max=None, n_freq=40):
+                delta_n=3, nroots=10, max_iter=100, omega_max=None, n_freq=40,
+                qc_solver="det_fci", max_space=0):
     omega = (2 * np.arange(n_freq) + 1) * np.pi / beta
     hyb = np.sum(V[None, :]**2 / (1j * omega[:, None] - eps[None, :]), axis=1)
     data = {
@@ -49,13 +55,13 @@ def write_input(directory, eimp, mu, U, eps, V, beta, n_bath, n_nominal,
         "hyb_real": [hyb.real.tolist()],
         "hyb_imag": [hyb.imag.tolist()],
         "U": np.asarray(U, dtype=float).tolist(),
-        "qc_solver": "fci",
+        "qc_solver": qc_solver,
         "qc_n_bath": n_bath,
         "qc_n_nominal": n_nominal,
         "qc_delta_n": delta_n,
         "qc_nroots": nroots,
         "qc_max_iter": max_iter,
-        "qc_max_space": 0,
+        "qc_max_space": max_space,
         "qc_omega_max": omega_max,
         "energy_unit": "eV",
     }
@@ -135,6 +141,39 @@ class DriverTests(unittest.TestCase):
             log = (Path(directory) / "solver.log").read_text()
             self.assertIn("N_average", log)
             self.assertIn("state energies", log)
+
+    @unittest.skipIf(csf_fci is None, "pyscf-forge CSF FCI is not installed")
+    def test_csf_fci_matches_direct_fci(self):
+        with tempfile.TemporaryDirectory() as directory:
+            eimp = np.array([[0.2]])
+            eps = np.array([-0.5])
+            V = np.array([0.6])
+            U = kanamori_tensor(1, 1.5)
+            beta = 10.0
+            omega, _ = write_input(directory, eimp, 0.0, U, eps, V, beta,
+                                   n_bath=1, n_nominal=1, delta_n=3,
+                                   nroots=6, max_space=200, qc_solver="csf_fci")
+            completed = run_driver(directory)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            with np.load(Path(directory) / "bath.npz") as bath:
+                eps_fit = bath["eps"][0]
+                V_fit = bath["V"][0]
+            with np.load(Path(directory) / "hamiltonian.npz") as hamiltonian:
+                h1e = hamiltonian["h1e"]
+                eri = hamiltonian["eri"]
+                n_ref = int(hamiltonian["n_ref"])
+            direct = solve_impurity(h1e, eri, 1, beta=beta * HARTREE_TO_EV,
+                                    n_ref=n_ref, delta_n=3, nroots=6, max_iter=100,
+                                    max_space=200, solver="det_fci")
+            z = 1j * omega / HARTREE_TO_EV
+            sigma_direct = direct["Sigma"](z) * HARTREE_TO_EV
+            G_direct = direct["G"](z) / HARTREE_TO_EV
+
+            _, sigma = read_complex_table(Path(directory) / "Sigma.dat")
+            _, G = read_complex_table(Path(directory) / "Gw.out")
+            np.testing.assert_allclose(sigma.T, sigma_direct, atol=1.0e-8)
+            np.testing.assert_allclose(G.T, G_direct, atol=1.0e-8)
 
     def test_stale_sigma_is_removed_on_failure(self):
         with tempfile.TemporaryDirectory() as directory:

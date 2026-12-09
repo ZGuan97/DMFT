@@ -1,10 +1,12 @@
 """Finite-temperature FCI impurity solver for a discretized Anderson model.
 
-Energies are in Hartree. Only the minimal-|Ms| sector of each total electron
-number is solved; spin multiplicity enters the Boltzmann weights. Only real,
-spin-independent Hamiltonians with diagonal G are supported.
+Energies are in Hartree. det_fci uses the minimal-|Ms| determinant space of
+PySCF direct_spin1; csf_fci solves each (N, multiplicity) sector with
+pyscf-forge's CSF solver. Only real, spin-independent Hamiltonians with
+diagonal G are supported.
 """
 import warnings
+import time
 from dataclasses import dataclass
 from math import comb
 
@@ -13,14 +15,14 @@ from pyscf import fci
 from pyscf.fci import addons, direct_spin1, spin_op
 from scipy.linalg import eigh_tridiagonal
 
-DEGENERACY_TOL = 1.0e-8     # groups degenerate states for S^2
-GHOST_WEIGHT = 1.0e-12      # states below this skip G
-TRUNCATION_WEIGHT = 1.0e-8  # truncation warnings
+DEGENERACY_TOL = 1.0e-8
+GHOST_WEIGHT = 1.0e-6
+TRUNCATION_WEIGHT = 1.0e-8
 
 
 @dataclass
 class FCIState:
-    """One low-energy FCI eigenstate of a fixed electron-number sector."""
+    """One FCI eigenstate of a fixed electron-number sector."""
 
     energy: float
     nelec: tuple
@@ -62,11 +64,57 @@ def _spin_resolve(energies, ci_vectors, norb, nelec):
     return multiplicities
 
 
-def solve_low_energy_states(h1e, eri, norb, nroots, n_ref, delta_n=3, max_space=None):
-    """Return the lowest nroots states of the minimal-|Ms| sector of each N.
+def solve_low_energy_states_csf(h1e, eri, norb, nroots, n_ref, delta_n=3, max_space=None):
+    """Return spin-pure states from the CSF-based FCI solver.
 
-    max_space is passed to PySCF's Davidson solver; None uses the default.
+    CI vectors are returned in the determinant basis. nroots is applied to
+    each (N, multiplicity) sector.
     """
+    from pyscf import csf_fci
+
+    n_min = max(0, n_ref - delta_n)
+    n_max = min(2 * norb, n_ref + delta_n)
+    states = []
+    for n_elec in range(n_min, n_max + 1):
+        nalpha = (n_elec + 1) // 2
+        nbeta = n_elec // 2
+        nelec = (nalpha, nbeta)
+        if nelec == (0, 0):
+            states.append(FCIState(0.0, nelec, np.ones((1, 1)), 1))
+            continue
+
+        max_s = min(nalpha, nbeta, norb - nalpha, norb - nbeta)
+        if nalpha == nbeta:
+            multiplicities = range(2 * max_s + 1, 0, -2)
+        else:
+            multiplicities = range(2 * max_s + 2, 1, -2)
+        for multiplicity in multiplicities:
+            solver = csf_fci.csf_solver(smult=multiplicity, symm=False)
+            solver.max_memory = 20000
+            solver.pspace_size = 100
+            solver.max_cycle = 500
+            if max_space is not None:
+                solver.max_space = max_space
+            start = time.time()
+            energies, ci_vectors = solver.kernel(h1e, eri, norb, nelec, nroots=nroots)
+            elapsed = time.time() - start
+            print(f"CSF sector N={n_elec} nelec={nelec} mult={multiplicity} "
+                  f"elapsed={elapsed:.2f}s", flush=True)
+            if not np.all(solver.converged):
+                raise RuntimeError(
+                    f"CSF FCI did not converge for nelec = {nelec}, "
+                    f"multiplicity = {multiplicity}, nroots = {nroots}")
+            energies = np.atleast_1d(energies)
+            if nroots == 1:
+                ci_vectors = [ci_vectors]
+            ci_vectors = [np.asarray(ci) for ci in ci_vectors]
+            for energy, ci in zip(energies, ci_vectors):
+                states.append(FCIState(float(energy), nelec, ci, int(multiplicity)))
+    return states
+
+
+def solve_low_energy_states(h1e, eri, norb, nroots, n_ref, delta_n=3, max_space=None):
+    """Return the lowest nroots states of the minimal-|Ms| sector of each N."""
     n_min = max(0, n_ref - delta_n)
     n_max = min(2 * norb, n_ref + delta_n)
     states = []
@@ -105,7 +153,7 @@ def thermal_weights(energies, beta, multiplicities):
 
 
 def lanczos(hop, v0, max_iter=100, tol=1e-12):
-    """Return the Lanczos tridiagonal alpha and beta, len(alpha) = len(beta) + 1."""
+    """Return Lanczos tridiagonal coefficients, len(alpha) = len(beta) + 1."""
     v0 = np.asarray(v0)
     norm0 = np.linalg.norm(v0)
     if norm0 < tol:
@@ -134,7 +182,6 @@ def _sector_hop(h1e, eri, norb, nelec, cache):
     """Hamiltonian-vector product of one electron-number sector, cached by nelec."""
     if nelec not in cache:
         if nelec == (0, 0):
-            # K = 0 in vacuum
             def hop(ci):
                 return np.zeros_like(ci)
         else:
@@ -187,17 +234,22 @@ def greens_function(states, weights, h1e, eri, n_imp, max_iter=100, tol=1e-12):
 
 
 def solve_impurity(h1e, eri, n_imp, beta, n_ref, delta_n=3,
-                   nroots=10, max_iter=100, tol=1e-12, max_space=None):
-    """Solve N in [n_ref - delta_n, n_ref + delta_n] in the grand-canonical ensemble.
+                   nroots=10, max_iter=100, tol=1e-12, max_space=None, solver="det_fci",
+                   ghost_weight=GHOST_WEIGHT):
+    """Return G, G0, Sigma and state data in the grand-canonical ensemble.
 
-    Returns a dict whose G, G0 and Sigma entries are functions of z.
-    max_space controls the Davidson subspace size; max_iter is for the
-    Lanczos evaluation of the Green's function.
+    solver is "det_fci" or "csf_fci".
     """
     norb = h1e.shape[0]
 
-    states = solve_low_energy_states(
-        h1e, eri, norb, nroots, n_ref, delta_n, max_space=max_space)
+    if solver == "csf_fci":
+        states = solve_low_energy_states_csf(
+            h1e, eri, norb, nroots, n_ref, delta_n, max_space=max_space)
+    elif solver == "det_fci":
+        states = solve_low_energy_states(
+            h1e, eri, norb, nroots, n_ref, delta_n, max_space=max_space)
+    else:
+        raise ValueError(f"unknown FCI solver {solver!r}")
     energies = np.array([state.energy for state in states])
     multiplicities = np.array([state.multiplicity for state in states])
     E0 = float(energies.min())
@@ -223,7 +275,7 @@ def solve_impurity(h1e, eri, n_imp, beta, n_ref, delta_n=3,
                     f"electron-number boundary N = {n_elec} carries thermal weight "
                     f"{boundary_weight:.3e}; increase delta_n", stacklevel=2)
 
-    keep = weights > GHOST_WEIGHT
+    keep = weights > ghost_weight
     discarded_weight = float(weights[~keep].sum())
     kept_states = [state for state, flag in zip(states, keep) if flag]
     kept_weights = weights[keep] / weights[keep].sum()

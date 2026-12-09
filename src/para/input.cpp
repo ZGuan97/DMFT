@@ -552,7 +552,7 @@ namespace DMFT
         << "comctqmc_launcher  " << this->comctqmc_launcher << std::endl;
     }
 
-    this->qc_solver = "fci";
+    this->qc_solver = "csf_fci";
     this->qc_n_bath = 0;
     this->qc_n_nominal = 0;
     this->qc_delta_n = 3;
@@ -570,7 +570,7 @@ namespace DMFT
           this->qc_solver = this->strtolower(value[0]);
         }
         catch(const bool not_given) { (void)not_given; }
-        if(this->qc_solver!="fci")
+        if(this->qc_solver!="det_fci" && this->qc_solver!="csf_fci")
           throw std::runtime_error("Unsupported qc_solver " + this->qc_solver);
 
         try {

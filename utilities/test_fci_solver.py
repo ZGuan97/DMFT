@@ -165,7 +165,7 @@ class InteractingAIMTests(unittest.TestCase):
     def full_result(self):
         return solve_impurity(self.h1e, self.eri, self.n_imp, self.beta,
                               n_ref=self.norb, delta_n=self.norb,
-                              nroots=100, max_iter=100)
+                              nroots=100, max_iter=100, ghost_weight=0.0)
 
     def test_lehmann(self):
         result = self.full_result()

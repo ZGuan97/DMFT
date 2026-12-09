@@ -79,8 +79,9 @@
 ### qc_solver
 - **Type**: String
 - **Description**: Impurity solver used inside the quantum-chemistry driver.
-  - *fci*: finite-temperature full configuration interaction.
-- **Default**: fci. Only *fci* is implemented at present.
+  - *det_fci*: determinant-based finite-temperature full configuration interaction using PySCF `direct_spin1`.
+  - *csf_fci*: spin-pure CSF-based FCI using `pyscf-forge`'s `pyscf.csf_fci` solver. Each `(N, multiplicity)` sector is solved separately.
+- **Default**: csf_fci.
 
 [back to top](#list-of-all-available-parameters)
 
