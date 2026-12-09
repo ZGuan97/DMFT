@@ -54,6 +54,7 @@ namespace DMFT
     int qc_delta_n;                 //half width of the electron-number window; default:3
     int qc_nroots;                  //number of low-energy states per electron-number sector; default:10
     int qc_max_iter;                //maximum number of Lanczos iterations; default:100
+    int qc_max_space;               //Davidson subspace size for FCI; 0 uses the PySCF default
     double qc_omega_max;            //maximum fitted Matsubara frequency in eV; 0 means the full grid
     std::string qc_exe;             //path to the Python driver
     std::vector<double> proj_window;  //Energy window for hybridization function; default proj_window[0]=-5.0, proj_window[1]=5.0;

@@ -558,6 +558,7 @@ namespace DMFT
     this->qc_delta_n = 3;
     this->qc_nroots = 10;
     this->qc_max_iter = 100;
+    this->qc_max_space = 0;
     this->qc_omega_max = 0.0;
     this->qc_exe = "";
     if(this->flag_impurity_solver==7)
@@ -613,6 +614,13 @@ namespace DMFT
 
         try {
           value.clear();
+          this->read_parameter("qc_max_space", value);
+          this->qc_max_space = std::stoi(value[0]);
+        }
+        catch(const bool not_given) { (void)not_given; }
+
+        try {
+          value.clear();
           this->read_parameter("qc_omega_max", value);
           this->qc_omega_max = parse_cwf_value("qc_omega_max", value[0]);
           if(this->qc_omega_max<=0.0)
@@ -630,7 +638,7 @@ namespace DMFT
         }
 
         if(this->qc_n_bath<=0 || this->qc_nroots<=0 || this->qc_delta_n<0
-            || this->qc_max_iter<=0 || this->qc_n_nominal<0)
+            || this->qc_max_iter<=0 || this->qc_max_space<0 || this->qc_n_nominal<0)
           throw std::runtime_error("Invalid quantum-chemistry parameters");
       }
       catch(const std::string& message) {
@@ -647,6 +655,7 @@ namespace DMFT
         << "qc_delta_n  " << this->qc_delta_n << '\n'
         << "qc_nroots  " << this->qc_nroots << '\n'
         << "qc_max_iter  " << this->qc_max_iter << '\n'
+        << "qc_max_space  " << this->qc_max_space << '\n'
         << "qc_omega_max  " << this->qc_omega_max << '\n'
         << "qc_exe  " << this->qc_exe << std::endl;
     }
@@ -995,6 +1004,7 @@ namespace DMFT
           key_str_lower=="qc_delta_n" ||
           key_str_lower=="qc_nroots" ||
           key_str_lower=="qc_max_iter" ||
+          key_str_lower=="qc_max_space" ||
           key_str_lower=="qc_omega_max" ||
           key_str_lower=="qc_exe" ||
           std::strcmp("double_counting", key_str_lower.c_str())==0 ||
@@ -1091,6 +1101,7 @@ namespace DMFT
     else if(word=="qc_delta_n") return &qc_delta_n;
     else if(word=="qc_nroots") return &qc_nroots;
     else if(word=="qc_max_iter") return &qc_max_iter;
+    else if(word=="qc_max_space") return &qc_max_space;
     else if(word=="qc_omega_max") return &qc_omega_max;
     else if(word=="qc_exe") return &qc_exe;
     else if(std::strcmp("double_counting", word.c_str())==0) return &flag_double_counting;

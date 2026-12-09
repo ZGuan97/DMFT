@@ -1,5 +1,5 @@
 ## List of all available parameters
-  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [qc_solver](#qc_solver) | [qc_n_bath](#qc_n_bath) | [qc_n_nominal](#qc_n_nominal) | [qc_delta_n](#qc_delta_n) | [qc_nroots](#qc_nroots) | [qc_max_iter](#qc_max_iter) | [qc_omega_max](#qc_omega_max) | [qc_exe](#qc_exe) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
+  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [qc_solver](#qc_solver) | [qc_n_bath](#qc_n_bath) | [qc_n_nominal](#qc_n_nominal) | [qc_delta_n](#qc_delta_n) | [qc_nroots](#qc_nroots) | [qc_max_iter](#qc_max_iter) | [qc_max_space](#qc_max_space) | [qc_omega_max](#qc_omega_max) | [qc_exe](#qc_exe) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
 
 [back to top](#list-of-all-available-parameters)
 
@@ -114,6 +114,13 @@
 - **Type**: Integer
 - **Description**: Maximum number of Lanczos iterations when evaluating the impurity Green's function.
 - **Default**: 100.
+
+[back to top](#list-of-all-available-parameters)
+
+### qc_max_space
+- **Type**: Integer
+- **Description**: Davidson subspace size used by the FCI solver. If omitted or set to 0, the PySCF default is used. This is independent of `qc_max_iter`, which controls the Lanczos evaluation of the Green's function.
+- **Default**: 0.
 
 [back to top](#list-of-all-available-parameters)
 

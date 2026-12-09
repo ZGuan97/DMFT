@@ -55,6 +55,7 @@ def write_input(directory, eimp, mu, U, eps, V, beta, n_bath, n_nominal,
         "qc_delta_n": delta_n,
         "qc_nroots": nroots,
         "qc_max_iter": max_iter,
+        "qc_max_space": 0,
         "qc_omega_max": omega_max,
         "energy_unit": "eV",
     }

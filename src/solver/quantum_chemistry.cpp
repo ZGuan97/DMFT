@@ -64,6 +64,7 @@ namespace DMFT
         const int delta_n=*(int*)in.parameter("qc_delta_n");
         const int nroots=*(int*)in.parameter("qc_nroots");
         const int max_iter=*(int*)in.parameter("qc_max_iter");
+        const int max_space=*(int*)in.parameter("qc_max_space");
         const double omega_max=*(double*)in.parameter("qc_omega_max");
         const double beta=*(double*)in.parameter("beta");
         const double unit=GLC::Hartree_to_eV;
@@ -161,6 +162,7 @@ namespace DMFT
             out << "  \"qc_delta_n\": " << delta_n << ",\n";
             out << "  \"qc_nroots\": " << nroots << ",\n";
             out << "  \"qc_max_iter\": " << max_iter << ",\n";
+            out << "  \"qc_max_space\": " << max_space << ",\n";
             out << "  \"qc_omega_max\": ";
             if(omega_max>0.0) out << omega_max;
             else out << "null";

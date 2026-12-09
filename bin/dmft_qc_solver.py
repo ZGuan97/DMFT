@@ -86,6 +86,8 @@ def main(argv=None):
         delta_n = int(data.get("qc_delta_n", 3))
         nroots = int(data.get("qc_nroots", 10))
         max_iter = int(data.get("qc_max_iter", 100))
+        max_space = data.get("qc_max_space")
+        max_space = None if max_space is None or int(max_space) <= 0 else int(max_space)
         omega_max = data.get("qc_omega_max")
         omega_max = None if omega_max is None else float(omega_max)
         if qc_solver != "fci":
@@ -101,6 +103,7 @@ def main(argv=None):
             f"  delta_n        {delta_n}",
             f"  nroots         {nroots}",
             f"  max_iter       {max_iter}",
+            f"  max_space      {max_space}",
             f"  omega_max      {omega_max}",
             f"  n_freq         {omega.size}",
             "",
@@ -126,7 +129,7 @@ def main(argv=None):
 
         parameters = dict(qc_solver=qc_solver, n_bath=n_bath, n_nominal=n_nominal,
                           delta_n=delta_n, nroots=nroots, max_iter=max_iter,
-                          omega_max=omega_max)
+                          max_space=max_space, omega_max=omega_max)
         write_fit_outputs(Path.cwd(), omega, hyb_func, fit, args.input, parameters, fit_time)
         if not fit.success:
             raise RuntimeError("bath fitting did not converge; see fit_report.json")
@@ -149,7 +152,7 @@ def main(argv=None):
         clock = time.time()
         result = solve_impurity(
             h1e, eri, n_imp, beta=beta * HARTREE_TO_EV, n_ref=n_ref,
-            delta_n=delta_n, nroots=nroots, max_iter=max_iter)
+            delta_n=delta_n, nroots=nroots, max_iter=max_iter, max_space=max_space)
         solve_time = time.time() - clock
         lines += [
             "",

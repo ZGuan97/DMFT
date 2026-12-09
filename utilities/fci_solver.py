@@ -62,8 +62,11 @@ def _spin_resolve(energies, ci_vectors, norb, nelec):
     return multiplicities
 
 
-def solve_low_energy_states(h1e, eri, norb, nroots, n_ref, delta_n=3):
-    """Return the lowest nroots states of the minimal-|Ms| sector of each N."""
+def solve_low_energy_states(h1e, eri, norb, nroots, n_ref, delta_n=3, max_space=None):
+    """Return the lowest nroots states of the minimal-|Ms| sector of each N.
+
+    max_space is passed to PySCF's Davidson solver; None uses the default.
+    """
     n_min = max(0, n_ref - delta_n)
     n_max = min(2 * norb, n_ref + delta_n)
     states = []
@@ -79,7 +82,7 @@ def solve_low_energy_states(h1e, eri, norb, nroots, n_ref, delta_n=3):
         nroots_sector = min(nroots, dim)
         solver = fci.direct_spin1.FCI()
         energies, ci_vectors = solver.kernel(
-            h1e, eri, norb, nelec, nroots=nroots_sector)
+            h1e, eri, norb, nelec, nroots=nroots_sector, max_space=max_space)
         if not np.all(solver.converged):
             raise RuntimeError(
                 f"FCI did not converge for nelec = {nelec} with nroots = {nroots_sector}")
@@ -184,14 +187,17 @@ def greens_function(states, weights, h1e, eri, n_imp, max_iter=100, tol=1e-12):
 
 
 def solve_impurity(h1e, eri, n_imp, beta, n_ref, delta_n=3,
-                   nroots=10, max_iter=100, tol=1e-12):
+                   nroots=10, max_iter=100, tol=1e-12, max_space=None):
     """Solve N in [n_ref - delta_n, n_ref + delta_n] in the grand-canonical ensemble.
 
     Returns a dict whose G, G0 and Sigma entries are functions of z.
+    max_space controls the Davidson subspace size; max_iter is for the
+    Lanczos evaluation of the Green's function.
     """
     norb = h1e.shape[0]
 
-    states = solve_low_energy_states(h1e, eri, norb, nroots, n_ref, delta_n)
+    states = solve_low_energy_states(
+        h1e, eri, norb, nroots, n_ref, delta_n, max_space=max_space)
     energies = np.array([state.energy for state in states])
     multiplicities = np.array([state.multiplicity for state in states])
     E0 = float(energies.min())
