@@ -74,6 +74,23 @@ The executable is written to `build/minimal/DFTDMFT`. Incremental builds are sup
 make -f build/Makefile.minimal clean
 ```
 
+#### Open MPI on macOS
+
+On the current development machine Open MPI was built from source with `CC=clang CXX=clang++` and installed under `~/opt/openmpi-5.0.10`. Its `mpicxx` already carries the include and library paths:
+
+```text
+$ ~/opt/openmpi-5.0.10/bin/mpicxx -show
+clang++ -I/Users/zhebin/opt/openmpi-5.0.10/include -L/Users/zhebin/opt/openmpi-5.0.10/lib -lmpi
+```
+
+Put that `bin` directory at the front of `PATH` so `make` and the ComCTQMC scripts pick it up:
+
+```bash
+export PATH="$HOME/opt/openmpi-5.0.10/bin:$PATH"
+```
+
+No `CC`, `CXX`, or library-path environment variables need to be overridden. This is the toolchain used for the minimal DMFT build, the serial and MPI ComCTQMC builds, and all baseline tests. The MPI wrappers shipped with the conda environment are not used.
+
 PACS, iQIST, and Rutgers CTHYB remain available as C++ interfaces, but selecting them in the minimal build raises an explicit error. ComCTQMC is supported through independent serial executables. FHI-aims and ABACUS are accepted as data sources for existing `outputs_to_DMFT` files when `max_charge_step 1` or `calculation spectra`; DFT charge self-consistency remains disabled.
 
 #### Serial ComCTQMC on macOS
