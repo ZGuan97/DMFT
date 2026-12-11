@@ -87,6 +87,7 @@ double evaluate_electrons_number_imag_fit(
     
     //interfaces
     double mu_corrected(){return sigma_corrected_mu;}
+    void mu_corrected(const double mu){sigma_corrected_mu = mu;}
     double mu_DFT(){return DFT_mu;}
     const std::vector<std::vector<std::vector<double>>>& fik(){return fik_wind;}
 

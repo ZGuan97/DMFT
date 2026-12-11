@@ -81,20 +81,20 @@
   - *dft*: use the DFT projected occupations, preserving the original FLL calculation.
   - *dmft*: use the interacting DMFT local occupations and update the FLL potential self-consistently. The first DMFT iteration is still initialized from the DFT occupations.
 - **Default**: dft.
-- **!!!NOTE**: The `dmft` mode currently supports only paramagnetic, non-SOC, non-hybrid-functional calculations with a fixed DFT charge density (`max_charge_step 1`) and density-density, Kanamori, or Slater-Condon interactions.
+- **!!!NOTE**: The `dmft` mode currently supports only paramagnetic, non-SOC, non-hybrid-functional calculations with a fixed DFT charge density (`max_charge_step 1`) and density-density, Kanamori, or Slater-Condon interactions. Spectral calculations read the DC and chemical potential actually used by the last completed impurity iteration from `dc_fll_dmft.dat`.
 
 [back to top](#list-of-all-available-parameters)
 
 ### dc_mix_param
 - **Type**: Real
-- **Description**: Linear mixing parameter for the self-consistent FLL double-counting potential when `dc_occupation` is `dmft`. Only the DC potential is mixed; occupations are not mixed separately.
+- **Description**: Linear mixing parameter for the self-consistent FLL double-counting potential when `dc_occupation` is `dmft`. Only the DC potential is mixed; occupations are not mixed separately. In this mode the value must satisfy `0 < dc_mix_param <= 1`.
 - **Default**: 0.2.
 
 [back to top](#list-of-all-available-parameters)
 
 ### delta_dc
 - **Type**: Real
-- **Description**: Convergence threshold in eV for the maximum pre-mixing residual between the target and current FLL DC potentials. In `dc_occupation dmft` mode, both the self-energy and DC residual must satisfy their convergence criteria.
+- **Description**: Convergence threshold in eV for the maximum pre-mixing residual between the target and current FLL DC potentials. In `dc_occupation dmft` mode, both the self-energy and DC residual must satisfy their convergence criteria, and this value must be positive.
 - **Default**: 0.01.
 
 [back to top](#list-of-all-available-parameters)

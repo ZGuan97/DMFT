@@ -373,7 +373,7 @@ namespace DFT_plus_DMFT
   {
     debug::codestamp("chemical_potential::read_chemical_potential");
 
-    char word[100], word_low[100];
+    std::string word;
 
     std::ifstream ifs("DMFT_running.log", std::ios::in);
     if (!ifs){
@@ -382,11 +382,8 @@ namespace DFT_plus_DMFT
     }
     ifs.seekg(0);   //set the position at the beginning of the file
 
-    while(ifs.good())
+    while(std::getline(ifs,word))
     {
-      ifs.getline(word, 100);   
-      if(ifs.eof()) break;
-      
       std::string line = DMFT::input_info::strtolower(word);
 
       if(!line.empty())

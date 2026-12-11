@@ -4,6 +4,7 @@
 #include "../para/input.h"
 
 #include <complex>
+#include <string>
 #include <vector>
 
 namespace DMFT
@@ -23,6 +24,15 @@ namespace DMFT
             const int hyf_dc_mode,
             // Optional FLL occupations[ineq][spin]; empty means DFT occupations.
             const std::vector<std::vector<double>>& fll_occupations = {});
+
+    void save_used_dc(const std::string& filename,
+            const int charge_step, const int DMFT_step,
+            const double mu) const;
+
+    void load_used_dc(const std::string& filename,
+            const bool SOC, const int nspin,
+            DFT_output::atoms_info& atom,
+            double& mu);
 
     //============================================
     //        interface

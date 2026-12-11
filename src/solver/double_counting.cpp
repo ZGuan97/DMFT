@@ -9,6 +9,8 @@
 #include <iomanip>
 #include <cstdlib>
 #include <fstream>
+#include <sstream>
+#include <utility>
 #include <vector>
 
 namespace
@@ -253,6 +255,102 @@ namespace DMFT
       std::exit(EXIT_FAILURE);
     }
 
+    return;
+  }
+
+  void double_counting::save_used_dc(
+      const std::string& filename,
+      const int charge_step, const int DMFT_step,
+      const double mu) const
+  {
+    if(mpi_rank()!=0) return;
+
+    std::ofstream output(filename);
+    if(!output){
+      std::cerr << "Fail to open " << filename << " for writing DC potential" << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+
+    output << "# Self-consistent FLL DC\n";
+    output << "# All energies are in eV\n";
+    output << "# Header: charge_step DMFT_step chemical_potential\n";
+    output << "# Matrix: ineq spin m_index real imag\n";
+    output << std::setprecision(17) << charge_step << " " << DMFT_step << " "
+           << mu*GLC::Hartree_to_eV << "\n";
+    output << std::scientific;
+    for(int ineq=0; ineq<this->V_dc.size(); ineq++)
+      for(int is=0; is<this->V_dc[ineq].size(); is++)
+        for(int m_index=0; m_index<this->V_dc[ineq][is].size(); m_index++)
+          output << ineq << " " << is << " " << m_index << " "
+                 << this->V_dc[ineq][is][m_index].real()*GLC::Hartree_to_eV << " "
+                 << this->V_dc[ineq][is][m_index].imag()*GLC::Hartree_to_eV << "\n";
+
+    output.close();
+    if(!output){
+      std::cerr << "Fail to write DC potential to " << filename << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+
+    return;
+  }
+
+  void double_counting::load_used_dc(
+      const std::string& filename,
+      const bool SOC, const int nspin,
+      DFT_output::atoms_info& atom,
+      double& mu)
+  {
+    std::ifstream input(filename);
+    if(!input){
+      std::cerr << "dc_occupation dmft requires the saved DC potential file "
+                << filename << "; no DFT DC fallback is available" << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+
+    auto fail = [&](const std::string& message) {
+      std::cerr << "Invalid DC potential file " << filename << ": " << message << std::endl;
+      std::exit(EXIT_FAILURE);
+    };
+
+    std::string line;
+    bool found_iteration = false;
+    while(std::getline(input,line)){
+      if(line.empty() || line[0]=='#') continue;
+      int charge_step, DMFT_step;
+      double mu_ev;
+      std::istringstream header(line);
+      if(header >> charge_step >> DMFT_step >> mu_ev){
+        mu = mu_ev/GLC::Hartree_to_eV;
+        found_iteration = true;
+        break;
+      }
+      fail("missing charge step, DMFT step, or chemical potential header");
+    }
+    if(!found_iteration) fail("missing charge step, DMFT step, or chemical potential header");
+
+    const int nspin_tmp = SOC ? 4 : nspin;
+    std::vector<std::vector<std::vector<std::complex<double>>>> loaded(atom.inequ_atoms());
+    for(int ineq=0; ineq<atom.inequ_atoms(); ineq++){
+      const int m_tot = atom.iatom_norb()[atom.ineq_iatom(ineq)];
+      loaded[ineq].assign(nspin_tmp,
+          std::vector<std::complex<double>>(m_tot*m_tot, std::complex<double>(0.0,0.0)));
+    }
+
+    for(int ineq=0; ineq<atom.inequ_atoms(); ineq++)
+      for(int is=0; is<nspin_tmp; is++)
+        for(int m_index=0; m_index<loaded[ineq][is].size(); m_index++){
+          int file_ineq, file_spin, file_m_index;
+          double real_part, imag_part;
+          if(!(input >> file_ineq >> file_spin >> file_m_index >> real_part >> imag_part))
+            fail("truncated matrix data");
+          if(file_ineq!=ineq || file_spin!=is || file_m_index!=m_index)
+            fail("matrix dimensions or ordering do not match the current calculation");
+          loaded[ineq][is][m_index] =
+              std::complex<double>(real_part,imag_part)/GLC::Hartree_to_eV;
+        }
+
+    input.close();
+    this->V_dc = std::move(loaded);
     return;
   }
 

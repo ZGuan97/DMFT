@@ -185,6 +185,13 @@ namespace DFT_plus_DMFT
         loop_count++;
         dmft_loop_count++;
       }//dmft loop
+      if(this->pars.in.get().dc_occupation==1){
+        GLV::ofs_running << "DMFT converged: ";
+        if(sigma_convergency)
+          GLV::ofs_running << "true" << std::endl;
+        else
+          GLV::ofs_running << "false (maximum iteration number reached)" << std::endl;
+      }
       GLV::ofs_running << "================ End of DMFT loop ================\n" << std::endl;
 
       if(abacus_charge){
@@ -301,11 +308,19 @@ namespace DFT_plus_DMFT
              this->pars.atom, this->proj, 
              this->imp.sigma, this->pars.in, this->space );
 
-    if(this->pars.in.get().dc_occupation==1)
-      this->imp.evaluate_dmft_local_occupation(
-            this->pars.in, this->pars.bands, this->proj,
-            this->pars.atom, this->space, this->Mu.mu_corrected(),
-            this->pars.in.get().flag_magnetism);
+    if(this->pars.in.get().dc_occupation==1){
+      try{
+        this->imp.evaluate_dmft_local_occupation(
+              this->pars.in, this->pars.bands, this->proj,
+              this->pars.atom, this->space, this->Mu.mu_corrected(),
+              this->pars.in.get().flag_magnetism);
+      }
+      catch(const std::exception& error){
+        std::cerr << "DMFT local occupation evaluation failed on rank "
+                  << mpi_rank() << ": " << error.what() << std::endl;
+        MPI_Abort(MPI_COMM_WORLD,1);
+      }
+    }
 
     this->update_Anderson_impurities();
 
@@ -465,13 +480,19 @@ namespace DFT_plus_DMFT
           this->pars.in.get().n_omega,
           this->pars.in.get().flag_magnetism );
 
-    this->imp.sigma.dc.cal_double_counting( 
-          this->pars.in.get().flag_double_counting,
-          this->pars.bands.soc(), this->pars.bands.nspins(), 
-          this->pars.atom, this->pars.in,
-          this->pars.in.get().hyb_func,
-          this->pars.in.get().hyf_xc_alpha,
-          this->pars.in.get().flag_hyf_dc_mode );
+    double saved_mu = 0.0;
+    if(this->pars.in.get().dc_occupation==1)
+      this->imp.sigma.dc.load_used_dc(
+            "dc_fll_dmft.dat", this->pars.bands.soc(),
+            this->pars.bands.nspins(), this->pars.atom, saved_mu);
+    else
+      this->imp.sigma.dc.cal_double_counting(
+            this->pars.in.get().flag_double_counting,
+            this->pars.bands.soc(), this->pars.bands.nspins(),
+            this->pars.atom, this->pars.in,
+            this->pars.in.get().hyb_func,
+            this->pars.in.get().hyf_xc_alpha,
+            this->pars.in.get().flag_hyf_dc_mode );
 
     this->imp.sigma.sigma_real.read_AC_sigma(
           this->pars.bands, 
@@ -479,8 +500,11 @@ namespace DFT_plus_DMFT
           this->pars.atom );
     
     this->imp.sigma.subtract_double_counting(this->flag_axis);
-    
-    this->Mu.read_chemical_potential();
+
+    if(this->pars.in.get().dc_occupation==1)
+      this->Mu.mu_corrected(saved_mu);
+    else
+      this->Mu.read_chemical_potential();
 
     // this->Aw.eva_spectrum(
     //       this->Mu.mu_corrected(),
@@ -630,6 +654,12 @@ namespace DFT_plus_DMFT
           false, charge_step, DMFT_step,
           pars.in.get().flag_impurity_solver,
           this->pars.bands, this->pars.in, this->pars.atom );
+
+    // Save the DC that was actually used for this impurity iteration,
+    // before constructing or mixing the target for the next iteration.
+    if(this->pars.in.get().dc_occupation==1)
+      this->imp.sigma.dc.save_used_dc(
+            "dc_fll_dmft.dat", charge_step, DMFT_step, this->Mu.mu_corrected());
 
     convergency = this->imp.scf_condition(
           this->flag_axis, this->pars.bands, 

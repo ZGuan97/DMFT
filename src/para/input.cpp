@@ -246,6 +246,10 @@ namespace DMFT
         fail("dc_occupation", "dmft currently requires a fixed DFT charge density (max_charge_step 1)");
       if(params.flag_interaction_type < 1 || params.flag_interaction_type > 3)
         fail("dc_occupation", "dmft supports density_density, kanamori and slater_condon interactions only");
+      if(!(params.dc_mix_param > 0.0 && params.dc_mix_param <= 1.0))
+        fail("dc_mix_param", "must be in (0,1] when dc_occupation is dmft");
+      if(!(params.delta_dc > 0.0))
+        fail("delta_dc", "must be positive when dc_occupation is dmft");
     }
     // 后端和求解器限制沿用原实现，不增加新的物理参数范围约束。
     #ifndef __FHIaims
