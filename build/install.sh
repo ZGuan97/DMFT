@@ -447,6 +447,7 @@ alps_cthyb_segment.o \\
 rutgers_cthyb.o \\
 atomic_solver.o \\
 rutgers_atomic.o \\
+hubbard_i.o \\
 comctqmc.o \\
 Slater_Condon_parameterization.o \\
 iQIST_narcissus.o \\
@@ -537,6 +538,7 @@ alps_cthyb_segment.o \\
 rutgers_cthyb.o \\
 atomic_solver.o \\
 rutgers_atomic.o \\
+hubbard_i.o \\
 comctqmc.o \\
 Slater_Condon_parameterization.o \\
 iQIST_narcissus.o \\
