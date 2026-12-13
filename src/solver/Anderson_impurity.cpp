@@ -93,7 +93,7 @@ namespace DMFT
         //   Local symmetry operation
         //=============================================
         const int local_symmetry = atom.local_sym();
-        const int corr_L=atom.L(ineq);
+        const int corr_L=atom.L(iatom);
         DFT_output::atoms_info::symmetry_operation_matrix<std::complex<double>>(
               local_symmetry, corr_L, m_tot, this->impurity_level[ineq][is].data());
 
@@ -246,7 +246,7 @@ namespace DMFT
       //   Local symmetry operation
       //=============================================
       const int local_symmetry = atom.local_sym();
-      const int corr_L=atom.L(ineq);
+      const int corr_L=atom.L(iatom);
       for(int is=0; is<nspin; is++)
         for(int iomega=0; iomega<nomega; iomega++)
           DFT_output::atoms_info::symmetry_operation_matrix<std::complex<double>>(
@@ -1071,7 +1071,7 @@ namespace DMFT
       //   Local symmetry operation
       //=============================================
       const int local_symmetry = atom.local_sym();
-      const int corr_L=atom.L(ineq);
+      const int corr_L=atom.L(iatom);
       for(int is=0; is<2; is++)
         DFT_output::atoms_info::symmetry_operation_vector<double>(
           local_symmetry, corr_L, m_tot, &local_occ[iatom][is][0] );
@@ -1155,7 +1155,7 @@ namespace DMFT
       //   Local symmetry operation
       //=============================================
       const int local_symmetry = atom.local_sym();
-      const int corr_L=atom.L(ineq);
+      const int corr_L=atom.L(iatom);
       for(int is=0; is<2; is++)
         DFT_output::atoms_info::symmetry_operation_vector<double>(
           local_symmetry, corr_L, m_tot, &local_occ[iatom][is][0] );
@@ -1270,7 +1270,7 @@ namespace DMFT
       //   Local symmetry operation
       //=============================================
       const int local_symmetry = atom.local_sym();
-      const int corr_L=atom.L(ineq);
+      const int corr_L=atom.L(iatom);
       for(int is=0; is<2; is++)
         DFT_output::atoms_info::symmetry_operation_vector<double>(
           local_symmetry, corr_L, m_tot, &local_occ[iatom][is][0] );

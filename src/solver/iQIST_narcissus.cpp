@@ -591,10 +591,10 @@ namespace DMFT
             }
           }
           DFT_output::atoms_info::symmetry_operation_vector<double>(
-              atom.local_sym(), atom.L(ineq), m_tot, &Gw_real[is][0] );
+              atom.local_sym(), atom.L(iatom), m_tot, &Gw_real[is][0] );
 
           DFT_output::atoms_info::symmetry_operation_vector<double>(
-              atom.local_sym(), atom.L(ineq), m_tot, &Gw_im[is][0] );
+              atom.local_sym(), atom.L(iatom), m_tot, &Gw_im[is][0] );
         }
 
         for(int is=0; is<nspin; is++)

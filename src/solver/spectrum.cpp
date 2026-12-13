@@ -130,7 +130,7 @@ void spectrum::eva_spectrum(
     const int iatom = atom.ineq_iatom(ineq);
     const int m_tot=norb_sub[iatom];
     const int local_symmetry = atom.local_sym();
-    const int corr_L=atom.L(ineq);
+    const int corr_L=atom.L(iatom);
 
     for(int is=0; is<nspin; is++)
     {
@@ -335,7 +335,7 @@ void spectrum::eva_spectrum_normalization(
     const int iatom = atom.ineq_iatom(ineq);
     const int m_tot=norb_sub[iatom];
     const int local_symmetry = atom.local_sym();
-    const int corr_L=atom.L(ineq);
+    const int corr_L=atom.L(iatom);
 
     for(int is=0; is<nspin; is++)
     {

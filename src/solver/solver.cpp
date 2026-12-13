@@ -365,12 +365,13 @@ namespace DFT_plus_DMFT
 
           for(int is=0; is<nspin; is++)
           {
-            const int offset = is*m_tot;
             for(int iw=0; iw<nomega; iw++)
             {
               std::vector<std::complex<double>> diagonal(m_tot);
               for(int m=0; m<m_tot; m++)
-                diagonal[m] = atomic.self_energy[offset+m][iw];
+                diagonal[m] = 0.5 * (
+                    atomic.self_energy[m][iw]
+                    + atomic.self_energy[m_tot+m][iw]);
               DFT_output::atoms_info::symmetry_operation_vector<std::complex<double>>(
                     in.local_symmetry, this->pars.atom.L(iatom), m_tot, diagonal.data());
               for(int m=0; m<m_tot; m++)
