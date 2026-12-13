@@ -61,6 +61,7 @@ namespace DMFT
       }
 
       const auto blocks = atomic_solver::solve(levels,U);
+      const int block_num = blocks.size();
       double Kmin = 0.0;
       bool first = true;
       for(const auto& b : blocks)
@@ -74,9 +75,9 @@ namespace DMFT
           }
         }
 
-      std::vector<std::vector<double>> probability(blocks.size());
+      std::vector<std::vector<double>> probability(block_num);
       double Z = 0.0;
-      for(int ib=0; ib<blocks.size(); ib++)
+      for(int ib=0; ib<block_num; ib++)
       {
         const auto& b = blocks[ib];
         probability[ib].resize(b.energy.size());
@@ -88,12 +89,12 @@ namespace DMFT
           out.sector_weight[b.N] += probability[ib][r];
         }
       }
-      for(int ib=0; ib<blocks.size(); ib++)
+      for(int ib=0; ib<block_num; ib++)
         for(double& value : probability[ib]) value /= Z;
       for(double& weight : out.sector_weight) weight /= Z;
       for(int N=0; N<=L; N++) out.occupation += N*out.sector_weight[N];
 
-      for(int ib=0; ib<blocks.size(); ib++)
+      for(int ib=0; ib<block_num; ib++)
       {
         const auto& source = blocks[ib];
         for(int a=0; a<L; a++)

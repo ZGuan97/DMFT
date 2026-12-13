@@ -326,6 +326,11 @@ namespace DFT_plus_DMFT
       if(converged) break;
     }
 
+    if(!converged){
+      std::cerr << "Error in calculating the DFT reference chemical potential!!!" << std::endl;
+      std::exit(EXIT_FAILURE);
+    }
+
     return;
   }
 

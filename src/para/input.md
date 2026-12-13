@@ -35,6 +35,7 @@
 - `projector` 默认 `nao`。
 - `mc_step` 默认 `5000000`。
 - `projection_window` 默认 `-5.0 5.0`。
+- `initial_guess` 默认 `noninteracting`；`hubbard_i` 仅作为首次 DMFT 迭代前的原子自能初猜。
 - `restart` 默认 `1 1 1 1`。
 - `local_symmetry` 默认 `0`；`1` 为立方对称处理，d 壳层下 `2` 选择 t2g，`3` 选择 eg。
 
@@ -111,6 +112,7 @@
 当前例子包括：
 
 - `dos_window` 必须覆盖 `projection_window`。
+- `initial_guess=hubbard_i` 仅支持顺磁、固定 DFT 电荷密度，以及 density-density、Kanamori、Slater-Condon 相互作用；SOC 需在读取能带后检查，暂不支持 restart。
 - 使用 CWF 时要求 `cwf_ep0 < cwf_ep1` 且 `cwf_t > 0`。
 - 选择 DFT 后端时需检查程序是否编译启用了对应支持。
 

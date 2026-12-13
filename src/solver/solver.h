@@ -67,6 +67,8 @@ namespace DFT_plus_DMFT
     void unset_ios(std::ofstream& ofs_running);
 
     private:
+    void initialize_hubbard_i();
+
     int flag_axis;                     //Do calculations on imaginary (0) or real (1) axis
     int calculation_type;              //DFT+DMFT scf:0; spectra:1; default:0
 

@@ -3,6 +3,7 @@
 #include "../debug.h"
 #include "../timer.h"
 #include "projector.h"
+#include "hubbard_i.h"
 #include "../constants.h"
 #include "../global_variables.h"
 #include "../utilities.h"
@@ -68,6 +69,7 @@ namespace DFT_plus_DMFT
     int mix_step = 1;
     bool density_convergency = false;
     bool sigma_convergency = false;
+    bool hubbard_i_initialized = false;
     const bool abacus_charge = pars.in.get().flag_DFT_solver==2 &&
                                pars.in.get().max_charge_step>1;
     Charge_SCF_abacus abacus_backend;
@@ -99,6 +101,10 @@ namespace DFT_plus_DMFT
       this->pars.bands.read();
       if(this->pars.in.get().dc_occupation==1 && this->pars.bands.soc()){
         std::cerr << "dc_occupation dmft does not support SOC" << std::endl;
+        std::exit(EXIT_FAILURE);
+      }
+      if(this->pars.in.get().initial_guess==1 && this->pars.bands.soc()){
+        std::cerr << "initial_guess hubbard_i does not support SOC" << std::endl;
         std::exit(EXIT_FAILURE);
       }
 
@@ -145,6 +151,13 @@ namespace DFT_plus_DMFT
             this->pars.in.get().hyf_xc_alpha,
             this->pars.in.get().flag_hyf_dc_mode );
 
+      if(this->pars.in.get().initial_guess==1 && char_step==1 &&
+         !this->pars.in.get().flag_restart)
+      {
+        this->initialize_hubbard_i();
+        hubbard_i_initialized = true;
+      }
+
       GLV::ofs_running << "\n<><><><><><><><><> DMFT loop <><><><><><><><><>" << std::endl;
       //=============================================================
       //            DMFT loop
@@ -160,11 +173,14 @@ namespace DFT_plus_DMFT
         GLV::ofs_running << "================  DMFT step "  << dmft_step << " ================" << std::endl;
 
         if(char_step==1 && dmft_step==1)
-          this->imp.sigma.initial_guess( 
-                this->flag_axis,
-                this->pars.bands.soc(), 
-                this->pars.bands.nspins(), 
-                this->pars.atom );
+        {
+          if(this->pars.in.get().initial_guess==0 || !hubbard_i_initialized)
+            this->imp.sigma.initial_guess(
+                  this->flag_axis,
+                  this->pars.bands.soc(),
+                  this->pars.bands.nspins(),
+                  this->pars.atom );
+        }
         else
           if(this->pars.in.get().flag_restart && loop_count==1)
             this->imp.read_self_energy(
@@ -293,6 +309,105 @@ namespace DFT_plus_DMFT
     return;
   }
   
+  void solver::initialize_hubbard_i()
+  {
+    debug::codestamp("solver::initialize_hubbard_i");
+
+    const auto& in = this->pars.in.get();
+    GLV::ofs_running << "Initial self-energy: Hubbard-I" << std::endl;
+
+    this->Mu.evaluate_mu_bisection_imag_DFT(
+          this->pars.bands, this->pars.atom, this->pars.in, this->space);
+    GLV::ofs_running << "Reference chemical potential: "
+                     << this->Mu.mu_DFT()*GLC::Hartree_to_eV << " eV" << std::endl;
+
+    this->Umat.update_coulomb_tensor(in.flag_interaction_type, this->pars.atom);
+    this->imp.evaluate_impurity_level(
+          this->space, this->pars.bands, this->proj, this->pars.atom);
+
+    const int ineq_num = this->pars.atom.inequ_atoms();
+    const int nspin = this->pars.bands.nspins();
+    const int nomega = this->pars.in.get().n_omega;
+    auto& Sigma_new = this->imp.sigma.sigma_new(0);
+    Sigma_new.resize(ineq_num);
+    for(int ineq=0; ineq<ineq_num; ineq++)
+    {
+      const int m_tot = this->pars.atom.iatom_norb()[this->pars.atom.ineq_iatom(ineq)];
+      Sigma_new[ineq].resize(nspin);
+      for(int is=0; is<nspin; is++)
+      {
+        Sigma_new[ineq][is].resize(nomega);
+        for(int iw=0; iw<nomega; iw++)
+          Sigma_new[ineq][is][iw].setZero(m_tot,m_tot);
+      }
+    }
+
+    if(mpi_rank()==0)
+    {
+      try
+      {
+        const auto& local_level = this->imp.local_impurity_level();
+        const auto& Coulomb = this->Umat.Coulomb_matrix();
+        const auto& omega = this->imp.sigma.sigma_imag.Matsubara_freq();
+        for(int ineq=0; ineq<ineq_num; ineq++)
+        {
+          const int iatom = this->pars.atom.ineq_iatom(ineq);
+          const int m_tot = this->pars.atom.iatom_norb()[iatom];
+          std::vector<double> levels(2*m_tot);
+          for(int m=0; m<m_tot; m++)
+          {
+            levels[m] = local_level[ineq][0](m,m).real();
+            levels[m_tot+m] = local_level[ineq][nspin==1 ? 0 : 1](m,m).real();
+          }
+
+          const auto atomic = DMFT::hubbard_i::solve(
+                levels, Coulomb[ineq], in.beta, this->Mu.mu_DFT(), omega);
+
+          for(int is=0; is<nspin; is++)
+          {
+            const int offset = is*m_tot;
+            for(int iw=0; iw<nomega; iw++)
+            {
+              std::vector<std::complex<double>> diagonal(m_tot);
+              for(int m=0; m<m_tot; m++)
+                diagonal[m] = atomic.self_energy[offset+m][iw];
+              DFT_output::atoms_info::symmetry_operation_vector<std::complex<double>>(
+                    in.local_symmetry, this->pars.atom.L(iatom), m_tot, diagonal.data());
+              for(int m=0; m<m_tot; m++)
+                Sigma_new[ineq][is][iw](m,m) = diagonal[m];
+            }
+          }
+
+          GLV::ofs_running << "\nImpurity " << ineq << '\n'
+                           << "  Number of spatial orbitals: " << m_tot << '\n'
+                           << "  Atomic occupation: " << atomic.occupation << '\n'
+                           << "  Atomic sector weights:\n";
+          const int sector_num = atomic.sector_weight.size();
+          for(int N=0; N<sector_num; N++)
+            if(atomic.sector_weight[N] > 1.0e-6)
+              GLV::ofs_running << "    N=" << N << "  " << atomic.sector_weight[N] << '\n';
+        }
+      }
+      catch(const std::exception& error)
+      {
+        std::cerr << "Hubbard-I initialization failed: " << error.what() << std::endl;
+        MPI_Abort(MPI_COMM_WORLD,1);
+      }
+    }
+
+    for(int ineq=0; ineq<ineq_num; ineq++)
+    {
+      const int m_tot = this->pars.atom.iatom_norb()[this->pars.atom.ineq_iatom(ineq)];
+      for(int is=0; is<nspin; is++)
+        for(int iw=0; iw<nomega; iw++)
+          MPI_Bcast(Sigma_new[ineq][is][iw].data(), m_tot*m_tot,
+                    MPI_DOUBLE_COMPLEX, 0, MPI_COMM_WORLD);
+    }
+    this->imp.sigma.sigma_save(0) = Sigma_new;
+
+    return;
+  }
+
   void solver::projecting_embeding(
         const int charge_step, 
         const int DMFT_step)

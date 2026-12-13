@@ -20,6 +20,7 @@ namespace DMFT
     int flag_impurity_solver;    
     int flag_interaction_type;        // density_density:1, kanamori:2, slater_condon:3, tensor:4; default:1
     int flag_double_counting;       //fll:1, nominal:2, arbitrary:3;   default:1
+    int initial_guess;              //noninteracting:0, hubbard_i:1; default:noninteracting
     int dc_occupation;              //FLL occupation source, dft:0, dmft:1; default:dft
     double dc_mix_param;            //linear mixing parameter for self-consistent FLL DC; default:0.2
     double delta_dc;                //self-consistent FLL DC residual threshold; unit:eV; default:0.01

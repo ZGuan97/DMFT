@@ -1,5 +1,5 @@
 ## List of all available parameters
-  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [dc_occupation](#dc_occupation) | [dc_mix_param](#dc_mix_param) | [delta_dc](#delta_dc) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
+  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [initial_guess](#initial_guess) | [dc_occupation](#dc_occupation) | [dc_mix_param](#dc_mix_param) | [delta_dc](#delta_dc) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
 
 [back to top](#list-of-all-available-parameters)
 
@@ -72,6 +72,16 @@
   - *tensor*: real static spin-orbital tensor from `Uijkl_impurityN.dat` in the calculation root; requires Rutgers.
 - **Convention**: `H_int = 1/2 sum U_ijkl c_i^dagger c_j^dagger c_k c_l`. File entries are zero-based `i j k l value_eV`, with all up-spin orbitals before all down-spin orbitals.
 - **Scope**: conserved Sz, no SOC, and the current diagonal bath/self-energy interface. See [tensor conventions, limitations and validation](../temp_docs/rutgers_general_interaction.md).
+
+[back to top](#list-of-all-available-parameters)
+
+### initial_guess
+- **Type**: String
+- **Description**: Select the initial impurity self-energy used before the first DMFT iteration.
+  - *noninteracting*: keep the original initialization, Sigma = V_DC, so the initial correlated self-energy is zero.
+  - *hubbard_i*: solve the finite-temperature atomic Hubbard-I problem once and use its self-energy as the initial guess. Subsequent impurity iterations still use the selected CT-HYB solver.
+- **Default**: noninteracting.
+- **!!!NOTE**: The `hubbard_i` mode currently supports only paramagnetic, non-SOC calculations with a fixed DFT charge density (`max_charge_step 1`) and density-density, Kanamori, or Slater-Condon interactions. Restart is not supported with this initial guess.
 
 [back to top](#list-of-all-available-parameters)
 

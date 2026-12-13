@@ -109,6 +109,9 @@ namespace DMFT
     const std::vector<std::vector<double>>& dmft_local_occupation() const
         {return dmft_occ;}
 
+    const std::vector<std::vector<DFT_plus_DMFT::Matrix>>&
+    local_impurity_level() const {return impurity_level;}
+
     std::vector<std::vector<std::vector<DFT_plus_DMFT::Matrix>>>&
         Matsubara_Gf(){return Green_fun_omega;}
 
