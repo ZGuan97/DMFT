@@ -4,16 +4,48 @@
 #include "../debug.h"
 #include "../constants.h"
 #include "../global_variables.h"
-#include "rutgers_atomic.h"
 #include "Slater_Condon_parameterization.h"
 
+#include <cmath>
 #include <fstream>
 #include <iostream>
+#include <set>
+#include <sstream>
 #include <stdexcept>
 #include <cstdlib>
 
 namespace DMFT
 {
+  interaction_tensor read_tensor(std::istream& input, int M, double energy_unit)
+  {
+    const int L = 2*M;
+    interaction_tensor U(L, std::vector<std::vector<std::vector<double>>>(L,
+             std::vector<std::vector<double>>(L, std::vector<double>(L, 0.0))));
+    std::set<std::vector<int>> entries;
+    std::string line;
+    while(std::getline(input, line))
+    {
+      const std::size_t comment = line.find('#');
+      if(comment != std::string::npos) line.erase(comment);
+      std::istringstream row(line);
+      row >> std::ws;
+      if(row.eof()) continue;
+      int i, j, k, l;
+      double value;
+      if(!(row >> i >> j >> k >> l >> value))
+        throw std::runtime_error("Uijkl: expected i j k l value on each data line");
+      std::string extra;
+      if(row >> extra) throw std::runtime_error("Uijkl: unexpected extra column");
+      if(i<0 || i>=L || j<0 || j>=L || k<0 || k>=L || l<0 || l>=L || !std::isfinite(value))
+        throw std::runtime_error("Uijkl: invalid index or nonfinite value");
+      if(!entries.insert({i,j,k,l}).second)
+        throw std::runtime_error("Uijkl: duplicate tensor entry");
+      U[i][j][k][l] = value/energy_unit;
+    }
+    if(entries.empty()) throw std::runtime_error("Uijkl: no tensor entries found");
+    return U;
+  }
+
   void coulomb_tensor::update_coulomb_tensor(
     const int type, DFT_output::atoms_info& atom)
   {
@@ -34,7 +66,7 @@ namespace DMFT
           const std::string file = "Uijkl_impurity" + std::to_string(ineq) + ".dat";
           std::ifstream input(file.c_str());
           if(!input) throw std::runtime_error("Cannot open " + file);
-          this->U_matrix[ineq] = rutgers_atomic::read_tensor(input, M, GLC::Hartree_to_eV);
+          this->U_matrix[ineq] = read_tensor(input, M, GLC::Hartree_to_eV);
         }
         else if(type==3)
         {

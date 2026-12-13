@@ -1,4 +1,5 @@
 #include "rutgers_cthyb.h"
+#include "atomic_solver.h"
 #include "rutgers_atomic.h"
 
 #include <stdexcept>
@@ -273,7 +274,7 @@ namespace DMFT
 
     try
     {
-      const auto blocks = rutgers_atomic::solve(levels, Utensor);
+      const auto blocks = atomic_solver::solve(levels, Utensor);
       std::ofstream ofs(file.c_str());
       if(!ofs) throw std::runtime_error("Cannot open " + file);
       rutgers_atomic::write_cix(ofs, levels, Utensor, blocks, GLC::Hartree_to_eV);

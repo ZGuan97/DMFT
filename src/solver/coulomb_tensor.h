@@ -3,6 +3,7 @@
 #include "../para/correlated_atoms.h"
 #include "../para/KS_bands.h"
 
+#include <iosfwd>
 #include <vector>
 
 namespace DMFT
@@ -10,6 +11,8 @@ namespace DMFT
     // H_int = 1/2 sum U[i][j][k][l] c_i^+ c_j^+ c_k c_l, in Hartree.
     // Spin orbitals: all up orbitals followed by all down orbitals.
     using interaction_tensor = std::vector<std::vector<std::vector<std::vector<double>>>>;
+
+    interaction_tensor read_tensor(std::istream& input, int M, double energy_unit);
 
   class coulomb_tensor
   {
