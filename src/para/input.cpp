@@ -34,6 +34,7 @@ namespace DMFT
     params.flag_interaction_type = 1;
     params.flag_double_counting = 1;
     params.initial_guess = 0;
+    params.initial_guess_nf = 0.0;
     params.dc_occupation = 0;
     params.dc_mix_param = 0.2;
     params.delta_dc = 0.01;
@@ -174,6 +175,7 @@ namespace DMFT
            {{"density_density", 1}, {"kanamori", 2}, {"slater_condon", 3}, {"tensor", 4}});
     option("double_counting", params.flag_double_counting, {{"fll", 1}, {"nominal", 2}, {"arbitrary", 3}});
     option("initial_guess", params.initial_guess, {{"noninteracting", 0}, {"hubbard_i", 1}});
+    real("initial_guess_nf", params.initial_guess_nf);
     option("dc_occupation", params.dc_occupation, {{"dft", 0}, {"dmft", 1}});
     real("dc_mix_param", params.dc_mix_param);
     real("delta_dc", params.delta_dc);
@@ -237,6 +239,10 @@ namespace DMFT
     // 步骤 4：检查第 1 类的必填条件，以及第 2、4 类的取值和组合约束。
     if(params.flag_double_counting == 2 && !input_entries.count("nf"))
       fail("nf", "required when double_counting is nominal; specify the nominal occupation explicitly");
+    if(params.initial_guess_nf < 0.0)
+      fail("initial_guess_nf", "must be non-negative");
+    if(params.initial_guess_nf > 0.0 && params.initial_guess != 1)
+      fail("initial_guess_nf", "is supported only with initial_guess hubbard_i");
     if(params.initial_guess == 1) {
       if(params.flag_magnetism != 3)
         fail("initial_guess", "hubbard_i currently supports only magnetism para");
@@ -313,7 +319,8 @@ namespace DMFT
       << "impurity_solver  " << std::vector<std::string>{"", "alps-cthyb", "alps-cthyb-segment", "pacs", "rutgers-cthyb", "iqist", "comctqmc"}[params.flag_impurity_solver] << '\n'
       << "interaction_type  " << std::vector<std::string>{"", "density_density", "kanamori", "slater_condon", "tensor"}[params.flag_interaction_type] << '\n'
       << "double_counting  " << std::vector<std::string>{"", "fll", "nominal", "arbitrary"}[params.flag_double_counting] << '\n'
-      << "initial_guess  " << (params.initial_guess == 0 ? "noninteracting" : "hubbard_i") << '\n';
+      << "initial_guess  " << (params.initial_guess == 0 ? "noninteracting" : "hubbard_i") << '\n'
+      << "initial_guess_nf  " << params.initial_guess_nf << '\n';
     if(params.flag_double_counting == 2) GLV::ofs_running << "nf  " << params.nf << '\n';
     if(params.flag_double_counting == 1) GLV::ofs_running
       << "dc_occupation  " << (params.dc_occupation == 0 ? "dft" : "dmft") << '\n'

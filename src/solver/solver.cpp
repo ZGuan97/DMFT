@@ -353,6 +353,8 @@ namespace DFT_plus_DMFT
         {
           const int iatom = this->pars.atom.ineq_iatom(ineq);
           const int m_tot = this->pars.atom.iatom_norb()[iatom];
+          if(in.initial_guess_nf > 0.0 && in.initial_guess_nf >= 2.0*m_tot)
+            throw std::runtime_error("initial_guess_nf must be smaller than the number of spin orbitals for every impurity");
           std::vector<double> levels(2*m_tot);
           for(int m=0; m<m_tot; m++)
           {
@@ -361,7 +363,8 @@ namespace DFT_plus_DMFT
           }
 
           const auto atomic = DMFT::hubbard_i::solve(
-                levels, Coulomb[ineq], in.beta, this->Mu.mu_DFT(), omega);
+                levels, Coulomb[ineq], in.beta, this->Mu.mu_DFT(), omega,
+                in.initial_guess_nf);
 
           for(int is=0; is<nspin; is++)
           {
@@ -381,6 +384,8 @@ namespace DFT_plus_DMFT
 
           GLV::ofs_running << "\nImpurity " << ineq << '\n'
                            << "  Number of spatial orbitals: " << m_tot << '\n'
+                           << "  Atomic target occupation: " << in.initial_guess_nf << '\n'
+                           << "  Atomic chemical potential: " << atomic.mu*GLC::Hartree_to_eV << " eV\n"
                            << "  Atomic occupation: " << atomic.occupation << '\n'
                            << "  Atomic sector weights:\n";
           const int sector_num = atomic.sector_weight.size();

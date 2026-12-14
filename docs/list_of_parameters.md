@@ -1,5 +1,5 @@
 ## List of all available parameters
-  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [initial_guess](#initial_guess) | [dc_occupation](#dc_occupation) | [dc_mix_param](#dc_mix_param) | [delta_dc](#delta_dc) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
+  [dft_solver](#dft_solver) | [calculation](#calculation) | [temperature](#temperature) | [magnetism](#magnetism) | [projection_window](#projection_window) | [DOS_window](#dos_window) | [impurity_solver](#impurity_solver) | [interaction_type](#interaction_type) | [initial_guess](#initial_guess) | [initial_guess_nf](#initial_guess_nf) | [dc_occupation](#dc_occupation) | [dc_mix_param](#dc_mix_param) | [delta_dc](#delta_dc) | [max_charge_step](#max_charge_step) | [max_dmft_step](#max_dmft_step) | [max_dft_step](#max_dft_step) | [mc_step](#mc_step) | [charge_mix_param](#charge_mix_param) | [delta_sigma](#delta_sigma) | [delta_rho](#delta_rho) | [local_symmetry](#local_symmetry) | [restart](#restart)
 
 [back to top](#list-of-all-available-parameters)
 
@@ -82,6 +82,14 @@
   - *hubbard_i*: solve the finite-temperature atomic Hubbard-I problem once and use its self-energy as the initial guess. Subsequent impurity iterations still use the selected CT-HYB solver.
 - **Default**: noninteracting.
 - **!!!NOTE**: The `hubbard_i` mode currently supports only paramagnetic, non-SOC calculations with a fixed DFT charge density (`max_charge_step 1`) and density-density, Kanamori, or Slater-Condon interactions. Restart is not supported with this initial guess.
+
+[back to top](#list-of-all-available-parameters)
+
+### initial_guess_nf
+- **Type**: Real
+- **Description**: Optional target atomic occupation used only when `initial_guess hubbard_i`. A positive value solves the atomic chemical potential by bisection so that the grand-canonical Hubbard-I occupation matches the target. The value `0` keeps the DFT reference chemical potential. This does not fix an atomic sector and does not change the first self-consistent DMFT chemical potential.
+- **Default**: 0.
+- **!!!NOTE**: The target must be positive and smaller than the number of spin orbitals of every impurity.
 
 [back to top](#list-of-all-available-parameters)
 
